@@ -180,7 +180,10 @@ jobs:
           retention-days: 30
 
       - name: Publish Debug APK to GitHub Releases
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        # Debug builds are the phone-testing channel, so both long-lived branches
+        # publish. (Previously `develop` pushes only produced a workflow artifact,
+        # which is why a new build never appeared under Releases → debug-latest.)
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: debug-latest
