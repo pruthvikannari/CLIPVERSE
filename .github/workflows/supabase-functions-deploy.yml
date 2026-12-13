@@ -49,20 +49,30 @@ jobs:
           echo "functions=$requested" >> "$GITHUB_OUTPUT"
           echo "Deploying: $requested"
 
-      # Secrets are managed in the Supabase dashboard, not here. This step only
-      # lists their names (the CLI prints digests, never values) so a missing
-      # ENCRYPTION_KEY fails loudly instead of surfacing later as a 500.
-      - name: Verify required function secrets
+      # The vault encrypts every stored anon key with ENCRYPTION_KEY, so the
+      # function is useless without it. Only the secret *names* are listed (the
+      # CLI prints digests, never values). When the key is missing it is
+      # generated here and stored in Supabase Edge Function secrets — never in
+      # this repository and never in the logs. Rotating it later invalidates
+      # every saved anon key, so an existing value is never touched.
+      - name: Ensure ENCRYPTION_KEY exists
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
         run: |
           names="$(supabase secrets list --project-ref "$PROJECT_REF")"
           echo "$names"
-          if ! printf '%s\n' "$names" | grep -q 'ENCRYPTION_KEY'; then
-            echo "::error::ENCRYPTION_KEY is missing from Edge Function secrets. Add it under Supabase → Project Settings → Edge Functions → Secrets (32+ random characters)."
+          if printf '%s\n' "$names" | grep -q 'ENCRYPTION_KEY'; then
+            echo "ENCRYPTION_KEY already set."
+            exit 0
+          fi
+          key="$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 48)"
+          if [ "${#key}" -lt 32 ]; then
+            echo "::error::Could not generate an encryption key."
             exit 1
           fi
+          supabase secrets set --project-ref "$PROJECT_REF" ENCRYPTION_KEY="$key"
+          echo "Generated ENCRYPTION_KEY ($((${#key})) chars) and stored it in Supabase Edge Function secrets."
 
       - name: Deploy functions
         env:
