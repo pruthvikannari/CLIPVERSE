@@ -3,8 +3,9 @@ import { Play } from 'lucide-react';
 import { cn } from '../ui';
 
 /**
- * CLIPVERSE wordmark: a lime disc with a black play glyph, then "CLIP" in white
- * and "VERSE" in the accent. Used in the shell header and on the auth screens.
+ * CLIPVERSE wordmark: the app icon (green squircle with a white play mark, see
+ * `public/icon.svg`) followed by "CLIP" in white and "VERSE" in the accent.
+ * Used in the shell header and on the auth screens.
  */
 export function Logo({
   size = 'md',
@@ -34,10 +35,15 @@ export function Logo({
       <div
         className={cn(
           disc,
-          'rounded-full bg-brand-accent shadow-brand flex items-center justify-center shrink-0'
+          'rounded-[28%] flex items-center justify-center shrink-0',
+          'shadow-[0_6px_18px_-6px_rgba(83,203,28,0.7)]'
         )}
+        style={{
+          backgroundImage:
+            'linear-gradient(135deg, #6FDD1A 0%, #53CB1C 38%, #239013 72%, #074A0A 100%)',
+        }}
       >
-        <Play size={glyph} className="text-[#0A0B05] ml-0.5" fill="currentColor" strokeWidth={0} />
+        <Play size={glyph} className="text-white ml-0.5" fill="currentColor" strokeWidth={0} />
       </div>
       {showText && (
         <span

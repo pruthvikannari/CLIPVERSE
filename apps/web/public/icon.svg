@@ -1,11 +1,37 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none" role="img" aria-label="CLIPVERSE">
+  <title>CLIPVERSE</title>
+  <!--
+    Source of truth for the app icon: the green squircle with the white play
+    mark. `apps/web/scripts/generate-icons.mjs` draws the same geometry into the
+    PNG launcher icons and splash screens, so keep the numbers in sync.
+  -->
   <defs>
-    <linearGradient id="cvGrad" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#7C3AED"/>
-      <stop offset="100%" stop-color="#3B82F6"/>
+    <linearGradient id="cvBg" x1="0" y1="0" x2="348" y2="676" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3AB017" />
+      <stop offset="0.32" stop-color="#53CB1C" />
+      <stop offset="0.64" stop-color="#239013" />
+      <stop offset="1" stop-color="#074A0A" />
     </linearGradient>
+    <filter id="cvGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="46" />
+    </filter>
   </defs>
-  <rect width="128" height="128" rx="28" fill="url(#cvGrad)"/>
-  <path d="M40 44C40 39.5817 43.5817 36 48 36H80C84.4183 36 88 39.5817 88 44V84C88 88.4183 84.4183 92 80 92H48C43.5817 92 40 88.4183 40 84V44Z" stroke="white" stroke-width="6"/>
-  <path d="M56 54L74 64L56 74V54Z" fill="white"/>
+  <rect width="1024" height="1024" rx="236" fill="url(#cvBg)" />
+  <!-- Halo hugging the glyph, then the glyph itself. -->
+  <path
+    d="M195 241 L799 502 L195 783 Z"
+    fill="#B8FF36"
+    stroke="#B8FF36"
+    stroke-width="190"
+    stroke-linejoin="round"
+    opacity="0.45"
+    filter="url(#cvGlow)"
+  />
+  <path
+    d="M195 241 L799 502 L195 783 Z"
+    fill="#FFFFFF"
+    stroke="#FFFFFF"
+    stroke-width="190"
+    stroke-linejoin="round"
+  />
 </svg>
