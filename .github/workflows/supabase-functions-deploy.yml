@@ -66,12 +66,12 @@ jobs:
             echo "ENCRYPTION_KEY already set."
             exit 0
           fi
-          key="$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 48)"
+          key="$(dd if=/dev/urandom bs=256 count=1 2>/dev/null | LC_ALL=C tr -dc 'A-Za-z0-9' | cut -c1-48)"
           if [ "${#key}" -lt 32 ]; then
             echo "::error::Could not generate an encryption key."
             exit 1
           fi
-          supabase secrets set --project-ref "$PROJECT_REF" ENCRYPTION_KEY="$key"
+          supabase secrets set --project-ref "$PROJECT_REF" --yes ENCRYPTION_KEY="$key"
           echo "Generated ENCRYPTION_KEY ($((${#key})) chars) and stored it in Supabase Edge Function secrets."
 
       - name: Deploy functions
