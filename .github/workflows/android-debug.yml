@@ -166,12 +166,19 @@ jobs:
           fi
 
       - name: Verify Debug APK exists
+        id: apk_info
         working-directory: apps/web
         run: |
           APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK_PATH"
           cp "$APK_PATH" "${{ steps.app_version.outputs.apk_name }}"
           ls -lh "${{ steps.app_version.outputs.apk_name }}"
+          # Surfaced in the release notes so a truncated download is obvious.
+          echo "sha256=$(sha256sum "$APK_PATH" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          # The certificate must stay the same across builds or Android refuses
+          # to install the next APK over the previous one.
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "${BUILD_TOOLS}apksigner" verify --print-certs "$APK_PATH" | sed -n '1,5p'
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
@@ -197,7 +204,18 @@ jobs:
             Build: #${{ github.run_number }}
             Workflow: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
-            Install this APK over the previous one — Android keeps the app's data.
+            SHA-256: `${{ steps.apk_info.outputs.sha256 }}`
+
+            **Install tips**
+
+            - Download the `.apk` asset below directly. Do not install the APK
+              out of the workflow-artifact ZIP: Android's package installer
+              cannot read files that only exist inside the unzipped archive.
+            - If the installer says "App not installed", the phone still has an
+              older CLIPVERSE signed with a different debug key. Uninstall it
+              once, then install this APK; later builds update normally.
+            - Allow "Install unknown apps" for your browser or file manager,
+              and make sure there is ~100 MB of free storage.
           files: apps/web/${{ steps.app_version.outputs.apk_name }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -13,6 +13,18 @@ _No unreleased changes._
 
 ---
 
+## [0.2.1] - 2026-12-13
+
+### Fixed
+- **Android debug APK installs as an update again**: the `ANDROID_DEBUG_KEYSTORE_BASE64` secret could not be decoded, so every CI build silently fell back to a freshly generated ephemeral debug key. Android refuses to install an update signed by a different key ("App not installed"), and since no two builds shared a certificate the app could never be updated in place. The keystore secret is now a valid PKCS#12 keystore, and the workflow prints the APK's signing certificate so a changed key is visible in the build log.
+- **Release notes explain install failures**: the `debug-latest` body now carries the APK's SHA-256 and states that the asset must be installed directly (not extracted from the workflow-artifact ZIP), that a one-time uninstall is needed when the phone still holds a build signed with the old key, and that "Install unknown apps" must be allowed.
+
+### Changed
+- **Icon now uses the supplied artwork**: `apps/web/native/icon-source.png` (green squircle, glowing white play mark) is the new design source. `apps/web/scripts/generate-icons.mjs` decodes it, extracts the white glyph for the adaptive foreground, and area-average resamples it into every launcher icon (48–192 px), round icon, adaptive foreground (108–432 px), all 11 splash screens and the web icons (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`). `public/icon.svg` and the in-app `Logo` were recoloured to match. No image library is required locally or in CI.
+- **Version**: `0.2.1` — APK asset `CLIPVERSE-debug-v0.2.1.apk`.
+
+---
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
