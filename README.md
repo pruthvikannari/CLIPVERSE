@@ -219,6 +219,7 @@ CLIPVERSE/
 
 5. **Detailed setup instructions**:  
    Consult [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for full setup instructions, local development commands, and debugging guidelines.
+   AI provider keys (OpenAI, Claude, Deepgram) for the clipping engine are covered in [docs/AI_KEYS_SETUP.md](docs/AI_KEYS_SETUP.md) — they go in **Connections → AI & Transcription Providers**, never in the APK.
 
 ---
 

@@ -87,12 +87,48 @@ export const KNOWLEDGE: KnowledgeAnswer[] = [
     },
   },
   {
+    id: 'ai-provider-keys',
+    title: 'Add AI provider keys for the clipping engine',
+    keywords: [
+      'api key', 'api keys', 'ai key', 'ai keys', 'ai provider', 'ai providers',
+      'ai agent', 'ai agents', 'configure api key', 'add api key', 'paste api key',
+      'openai key', 'openai api key', 'gpt key', 'gpt-4o key', 'whisper key',
+      'transcription key', 'claude key', 'anthropic key', 'deepgram key',
+      'clipping engine key', 'engine api key',
+    ],
+    summary:
+      'AI keys never go in the APK or in GitHub: open Connections → AI & Transcription Providers, paste the key and tap Save. It is encrypted with AES-256-GCM and the worker decrypts it only when a clipping job runs.',
+    steps: [
+      'Create the key at the provider — platform.openai.com → API keys → Create new secret key. This one key powers Whisper transcription and GPT-4o hook scoring.',
+      'In CLIPVERSE open Connections → AI & Transcription Providers.',
+      'Paste it into "OpenAI API Key (Whisper & GPT-4o)" and tap Save. Optionally add Anthropic Claude (alternate analysis) or Deepgram (faster transcription).',
+      'Wait for the "Connected" badge with the masked preview — the full key is never displayed again, never logged and never bundled into the APK.',
+      'Start a clipping job. The worker reads the decrypted key from the vault, or falls back to OPENAI_API_KEY on the worker host — no rebuild or restart needed.',
+    ],
+    code: {
+      language: 'text',
+      label: 'Which key goes where',
+      content:
+        'OpenAI (Whisper + GPT-4o)    -> Connections → AI & Transcription Providers → OpenAI API Key\n' +
+        'Anthropic Claude (optional)  -> same section → Anthropic Claude API Key\n' +
+        'Deepgram (optional fast ASR) -> same section → Deepgram API Key\n' +
+        'OpenShorts / ClipSDK         -> Connections → Clipping Engines → engine key\n' +
+        'Worker-host fallback         -> OPENAI_API_KEY environment variable (server only)',
+    },
+    links: [
+      { label: 'OpenAI API keys', url: 'https://platform.openai.com/api-keys' },
+      { label: 'Anthropic API keys', url: 'https://console.anthropic.com/settings/keys' },
+      { label: 'Deepgram API keys', url: 'https://console.deepgram.com/' },
+    ],
+  },
+  {
     id: 'get-api-credentials',
     title: 'Find the Supabase URL and anon key',
     keywords: [
-      'anon key', 'api key', 'api keys', 'project url', 'supabase url', 'credentials',
+      'anon key', 'project url', 'supabase url', 'credentials', 'supabase api key',
+      'where is my supabase key', 'where is anon',
       'connect app', 'app cannot connect', 'cannot connect', 'not configured', 'setup screen',
-      'vite_supabase', 'supabase key', 'where is anon',
+      'vite_supabase', 'supabase key',
     ],
     summary:
       'The app needs exactly two values: the Project URL and the anon public key. Never put the service_role key in the app.',
@@ -353,7 +389,7 @@ export const KNOWLEDGE: KnowledgeAnswer[] = [
     title: 'Deploy the 24/7 cloud worker',
     keywords: [
       'worker', 'docker', 'deploy worker', 'railway', 'fly.io', 'vps', '24/7', 'server',
-      'processing', 'ffmpeg', 'openai key', 'whisper',
+      'processing', 'ffmpeg', 'worker env', 'openai_api_key', 'health port',
     ],
     summary:
       'The worker is the only component that needs FFmpeg, OpenAI and the service-role key. It must run on a server, never on the phone.',
@@ -602,7 +638,7 @@ export function findAnswer(rawQuery: string): AssistantMatch {
 }
 
 export function defaultSuggestions(): KnowledgeAnswer[] {
-  return ['create-supabase-project', 'get-api-credentials']
+  return ['create-supabase-project', 'ai-provider-keys', 'get-api-credentials']
     .map(id => KNOWLEDGE.find(topic => topic.id === id))
     .filter((topic): topic is KnowledgeAnswer => Boolean(topic));
 }

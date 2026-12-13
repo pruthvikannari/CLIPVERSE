@@ -13,6 +13,21 @@ _No unreleased changes._
 
 ---
 
+## [0.2.3] - 2026-12-13
+
+### Fixed
+- **Setup Assistant answered "how to configure api key" with the Supabase URL steps**: the generic keywords `api key` / `api keys` belonged to the *Find the Supabase URL and anon key* topic, so every AI-key question hit the database guide. They now belong to a dedicated topic, and the Supabase topic keeps its specific phrases (`supabase api key`, `anon key`, `project url`).
+
+### Added
+- **AI provider key topic in the Setup Assistant**: "Add AI provider keys for the clipping engine" explains where each key goes (OpenAI for Whisper + GPT-4o, optional Claude/Deepgram, engine keys for OpenShorts/ClipSDK), that keys are encrypted in the vault and never in the APK, and that the worker reads the vault first and `OPENAI_API_KEY` second. It is also one of the assistant's default suggestions.
+- **"Add your AI key" call-to-action on Clipping Engines** linking straight to Connections → AI & Transcription Providers.
+- **`docs/AI_KEYS_SETUP.md`**: end-to-end guide — which key does what, creating the OpenAI key, pasting/saving/testing it as Admin, how the worker resolves it, a troubleshooting table (401, 429, read-only field, missing `manage-secrets`, changed `ENCRYPTION_KEY`) and the security rules. Linked from the README and `docs/PHONE_SETUP.md`.
+
+### Changed
+- **Version**: `0.2.3` — APK asset `CLIPVERSE-debug-v0.2.3.apk`.
+
+---
+
 ## [0.2.2] - 2026-12-13
 
 ### Fixed

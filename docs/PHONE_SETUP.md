@@ -74,6 +74,7 @@ Your Android phone is only the control centre. To keep clipping & publishing 24/
 2. Open **Connections** from the sidebar.
 3. Tap the **AI Help (✨)** button beside any field (`OpenAI API Key`, `YouTube OAuth`, `TikTok`, `Meta`, `Cloud Worker URL`) for step-by-step instructions, required permissions, and a direct link to official docs.
 4. Save and tap **Test Connection** to verify each service.
+5. AI keys (OpenAI for Whisper + GPT-4o, optional Claude/Deepgram) go in **Connections → AI & Transcription Providers** — never in the APK or GitHub secrets. Full walkthrough: [docs/AI_KEYS_SETUP.md](AI_KEYS_SETUP.md).
 
 ---
 

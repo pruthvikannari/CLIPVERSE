@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Cpu, CheckCircle, AlertCircle, ExternalLink, ChevronDown, ChevronUp, Star, Shield } from 'lucide-react';
+import { Cpu, CheckCircle, AlertCircle, ExternalLink, ChevronDown, ChevronUp, Star, Shield, KeyRound, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { PageHeader, Badge } from '../components/ui';
 import { useAuth } from '../contexts/AuthContext';
@@ -206,9 +207,29 @@ export function ClippingEnginesPage() {
         subtitle="Modular clipping engine adapters, quotas, and fallback routing"
       />
 
+      <div className="p-3.5 rounded-xl bg-brand-accent/10 border border-brand-accent/25 mb-6">
+        <div className="flex items-start gap-2.5">
+          <KeyRound size={15} className="text-brand-accent-soft mt-0.5 shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-text-primary text-xs font-semibold">Add your AI key before the first job</p>
+            <p className="text-text-secondary text-xs leading-relaxed mt-1">
+              The built-in engine needs an OpenAI key (Whisper + GPT-4o); Claude and Deepgram are
+              optional. Keys are encrypted in your vault — never in the APK.
+            </p>
+            <Link
+              to="/connections"
+              className="inline-flex items-center gap-1 text-brand-accent hover:text-brand-accent-soft text-xs font-semibold mt-2"
+            >
+              Connections → AI &amp; Transcription Providers
+              <ArrowRight size={12} />
+            </Link>
+          </div>
+        </div>
+      </div>
+
       <div className="p-3 rounded-xl bg-status-info/10 border border-status-info/20 mb-6">
         <p className="text-status-info text-xs leading-relaxed">
-          <strong>Modular Adapter Contract:</strong> Disabling an engine preserves all historical clips and analytics. Only verified APIs can run automated cloud jobs. Configure keys in Connections.
+          <strong>Modular Adapter Contract:</strong> Disabling an engine preserves all historical clips and analytics. Only verified APIs can run automated cloud jobs.
         </p>
       </div>
 

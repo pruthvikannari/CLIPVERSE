@@ -133,6 +133,7 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 - [x] Login UI polish: clear Google/GitHub/guest/email/signup/forgot/resend, actionable errors, no raw JSON
 - [x] Android post-login crash: `PushNotifications.register()` gated behind `VITE_PUSH_ENABLED` (no `google-services.json` → no Firebase call, no crash)
 - [x] Sign-up UX: live password strength meter (Weak/Medium/Strong + missing rules) and rewritten helper copy
+- [x] AI key guide: Setup Assistant routes API-key questions to a dedicated AI-provider topic, Clipping Engines links to Connections, `docs/AI_KEYS_SETUP.md` covers OpenAI/Claude/Deepgram + worker fallback
 - [x] Documentation updates: README, PHONE_SETUP, SUPABASE_FREE_PLAN_SETUP, ARCHITECTURE, ROADMAP, CHANGELOG, .env.example
 - [x] Central Auth: Central Supabase login (email/password, Google, GitHub, guest) — users log in immediately without setup screen
 - [x] Encrypted Credential Vault: `user_database_credentials` table, AES-256-GCM encryption, RLS owner-only access
