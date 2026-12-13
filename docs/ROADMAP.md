@@ -31,7 +31,7 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 | Phase 12 | Lime-on-black redesign + Supabase Free-plan guardrails + admin promotion | Implemented — 0003, retention worker, keep-alive/backup workflows, admin role grant |
 | Phase 13 | Google/GitHub/guest accounts, per-account credentials, in-app update checker | Implemented — 0004, OAuth deep link, account panel, `debug-latest` release check |
 | Phase 14 | Independent CLIPVERSE gameplay engine and post-publish scoring | Implemented in code — 0005, gaming mode, public URL ingestion, analytics sync; live migration/provider verification pending |
-| Phase 15 | Auth hardening: provider errors, email redirects, error boundary, forgot password, resend, rate limits | **Not Yet Implemented** — planned |
+| Phase 15 | Auth hardening + Central Auth & DB Credential Vault + Zero-CLI DB Template | Implemented — provider errors, email redirects, error boundary, forgot password, resend, rate limits; central auth, encrypted credential vault, auto-provision Edge Functions, workspace template SQL |
 | Phase 16 | Multi-device connection sync: QR code transfer + encrypted backup file import/export | **Not Yet Implemented** — planned |
 
 ---
@@ -119,19 +119,24 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 - [x] `demo-video.yml`: Playwright records the real Setup Assistant and publishes the MP4 + poster to `demo-latest`
 - [x] APK/keep-alive workflows accept `VITE_SUPABASE_*` or legacy `SUPABASE_*` secret names
 
-### 6. Phase 15 — Auth Hardening (Planned)
-- [ ] Google/GitHub provider error translation: actionable messages (enable provider, add redirect URLs)
-- [ ] Guest sign-in error: explain how to enable Anonymous sign-ins in Supabase
-- [ ] Email signup: explicit `emailRedirectTo` (`clipverse://auth-callback` native, `window.location.origin` web)
-- [ ] Global React error boundary: friendly fallback, "Try again", "Return to sign in", version/commit display
-- [ ] Forgot password flow: email input → `resetPasswordForEmail` → recovery screen → `updateUser({password})` (min 8 chars)
-- [ ] Resend confirmation email: 60s cooldown, generic success, "already confirmed" handling
-- [ ] Auth email rate limit: Edge Function `auth-email-guard` + migration `0006_auth_email_rate_limits.sql` (10/rolling 24h, SHA-256 hash)
-- [ ] Android APK signing fix: stable debug keystore from GitHub Secrets, `versionCode` bump
-- [ ] Versioned APK filenames: confirm `CLIPVERSE-debug-v${VERSION}.apk` / `release-v${VERSION}.apk`
-- [ ] Update checker rewrite: match `CLIPVERSE-debug-v*.apk`, extract version, pick newest semver, legacy fallback
-- [ ] Login UI polish: clear Google/GitHub/guest/email/signup/forgot/resend, actionable errors, no raw JSON
-- [ ] Documentation updates: README, PHONE_SETUP, SUPABASE_FREE_PLAN_SETUP, ARCHITECTURE, ROADMAP, CHANGELOG, .env.example
+### 6. Phase 15 — Auth Hardening + Central Auth & DB Credential Vault + Zero-CLI DB Template (Completed)
+- [x] Google/GitHub provider error translation: actionable messages (enable provider, add redirect URLs)
+- [x] Guest sign-in error: explain how to enable Anonymous sign-ins in Supabase
+- [x] Email signup: explicit `emailRedirectTo` (`clipverse://auth-callback` native, `window.location.origin` web)
+- [x] Global React error boundary: friendly fallback, "Try again", "Return to sign in", version/commit display
+- [x] Forgot password flow: email input → `resetPasswordForEmail` → recovery screen → `updateUser({password})` (min 8 chars)
+- [x] Resend confirmation email: 60s cooldown, generic success, "already confirmed" handling
+- [x] Auth email rate limit: Edge Function `auth-email-guard` + migration `0006_auth_email_rate_limits.sql` (10/rolling 24h, SHA-256 hash)
+- [x] Android APK signing fix: stable debug keystore from GitHub Secrets, `versionCode` bump
+- [x] Versioned APK filenames: confirm `CLIPVERSE-debug-v${VERSION}.apk` / `release-v${VERSION}.apk`
+- [x] Update checker rewrite: match `CLIPVERSE-debug-v*.apk`, extract version, pick newest semver, legacy fallback
+- [x] Login UI polish: clear Google/GitHub/guest/email/signup/forgot/resend, actionable errors, no raw JSON
+- [x] Documentation updates: README, PHONE_SETUP, SUPABASE_FREE_PLAN_SETUP, ARCHITECTURE, ROADMAP, CHANGELOG, .env.example
+- [x] Central Auth: Central Supabase login (email/password, Google, GitHub, guest) — users log in immediately without setup screen
+- [x] Encrypted Credential Vault: `user_database_credentials` table, AES-256-GCM encryption, RLS owner-only access
+- [x] Edge Functions: `store-user-db` (save/encrypt/get/delete credentials), `provision-user-db` (auto-provision via Supabase Management API with one-time PAT, verify required tables)
+- [x] Zero-CLI DB Template: `supabase/templates/user_workspace_template.sql` (combined idempotent migrations 0001–0006, tables, triggers, RLS, seed rows)
+- [x] Frontend `WorkspaceDbProvisioner.tsx`: save target DB creds, 1-click auto-provision, copy template SQL, verify tables
 
 ### 7. Phase 16 — Multi-Device Connection Sync (Planned)
 - [ ] **QR code transfer**: Export connection config (Supabase URL + anon key) as QR from Settings → Account; scan on new device to auto-fill Setup

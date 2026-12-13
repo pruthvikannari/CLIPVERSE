@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Central Auth + Credential Vault (Phase 15)**: Users can now log into CLIPVERSE immediately via Central Supabase (no setup screen blocking), then add and encrypt their own Target Supabase URL + Anon Key in the Connections screen.
+- **Zero-CLI Database Provisioning**: `supabase/functions/store-user-db` encrypts and stores user DB credentials (AES-256-GCM). `supabase/functions/provision-user-db` auto-creates all required CLIPVERSE tables, columns, triggers, RLS policies, and seed rows in the user's target Supabase project via the Management API (one-time PAT, never stored). `verify-user-db` checks table readiness.
+- **User Workspace Template**: `supabase/templates/user_workspace_template.sql` — a single idempotent SQL file combining migrations 0001–0006, pasteable into Supabase SQL Editor or auto-applied via 1-click provisioning.
+- **Frontend `WorkspaceDbProvisioner.tsx`**: Save target DB credentials, 1-click auto-provision with Supabase PAT (never stored), copy template SQL to clipboard, verify all required tables exist.
 - **Auth error handling**: provider-not-enabled, unsupported-provider, OAuth callback failed,
   invalid redirect URI, and auth-email rate-limit errors now map to actionable guidance
   instead of raw Supabase text (`lib/authErrors.ts`, `lib/oauth.ts`).
