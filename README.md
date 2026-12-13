@@ -3,12 +3,12 @@
 > **AI-Powered Short-Form Content Automation Platform**  
 > *Create Less. Clip Smarter. Grow Everywhere.*
 
-[![CI](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/actions/workflows/ci.yml)
-[![Debug APK](https://img.shields.io/badge/APK-download%20debug-C6F63C?labelColor=0A0B05)](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/releases/tag/debug-latest)
-[![Stars](https://img.shields.io/github/stars/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App?color=C6F63C&labelColor=0A0B05)](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/stargazers)
-[![Forks](https://img.shields.io/github/forks/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App?color=C6F63C&labelColor=0A0B05)](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/forks)
-[![Issues](https://img.shields.io/github/issues/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App?color=C6F63C&labelColor=0A0B05)](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/issues)
-[![Last commit](https://img.shields.io/github/last-commit/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App?color=C6F63C&labelColor=0A0B05)](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/commits/main)
+[![CI](https://github.com/pruthvikannari/CLIPVERSE/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pruthvikannari/CLIPVERSE/actions/workflows/ci.yml)
+[![Debug APK](https://img.shields.io/badge/APK-download%20debug-C6F63C?labelColor=0A0B05)](https://github.com/pruthvikannari/CLIPVERSE/releases/tag/debug-latest)
+[![Stars](https://img.shields.io/github/stars/pruthvikannari/CLIPVERSE?color=C6F63C&labelColor=0A0B05)](https://github.com/pruthvikannari/CLIPVERSE/stargazers)
+[![Forks](https://img.shields.io/github/forks/pruthvikannari/CLIPVERSE?color=C6F63C&labelColor=0A0B05)](https://github.com/pruthvikannari/CLIPVERSE/forks)
+[![Issues](https://img.shields.io/github/issues/pruthvikannari/CLIPVERSE?color=C6F63C&labelColor=0A0B05)](https://github.com/pruthvikannari/CLIPVERSE/issues)
+[![Last commit](https://img.shields.io/github/last-commit/pruthvikannari/CLIPVERSE?color=C6F63C&labelColor=0A0B05)](https://github.com/pruthvikannari/CLIPVERSE/commits/main)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?labelColor=0A0B05)](#-technology-stack)
 [![Supabase Free](https://img.shields.io/badge/Supabase-Free%20plan-C6F63C?labelColor=0A0B05)](docs/SUPABASE_FREE_PLAN_SETUP.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-C6F63C?labelColor=0A0B05)](LICENSE)
@@ -82,16 +82,16 @@ The app uses **Supabase Auth** as its account backend. Until a project is
 connected, the app opens on **Setup**; after that you get the normal
 **Sign in / Create account** screen.
 
-1. **Create a free project** at [supabase.com](https://supabase.com/dashboard/new/_). For your own workspace, open the prefilled [CLIPVERSE template](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/blob/develop/supabase/templates/user_workspace_template.sql) in the SQL Editor and press **Run** — that one file replaces migrations `0001` → `0006`. To run CLIPVERSE's own central project instead, apply `0001` → `0007` from `supabase/migrations/` ([full guide](docs/CENTRAL_AUTH_SETUP.md)).
+1. **Create a free project** at [supabase.com](https://supabase.com/dashboard/new/_). For your own workspace, open the prefilled [CLIPVERSE template](https://github.com/pruthvikannari/CLIPVERSE/blob/develop/supabase/templates/user_workspace_template.sql) in the SQL Editor and press **Run** — that one file replaces migrations `0001` → `0006`. To run CLIPVERSE's own central project instead, apply `0001` → `0007` from `supabase/migrations/` ([full guide](docs/CENTRAL_AUTH_SETUP.md)).
 2. **Copy two values** — Supabase → **Project Settings → API**:
    - **Project URL** — `https://<ref>.supabase.co`
    - **anon / publishable key** — the long public key. *Never* the `service_role` / secret key.
 3. **Paste both** into **Connections → Workspace Database** and tap **Save DB Credentials** — the pair is encrypted in CLIPVERSE's central vault and linked to your account, so a second phone only needs your login — or add them as GitHub secrets so the APK ships configured.
 4. **Pick an account** — **Google**, **GitHub**, **guest**, or email & password. The first account becomes the admin; everyone after that is a creator and can sign up freely. Google, GitHub and guest need to be switched on once in **Authentication → Providers** and **URL Configuration** ([step-by-step](docs/SUPABASE_FREE_PLAN_SETUP.md#4-enable-google-github-and-guest-sign-in)).
 
-[![Setup assistant walkthrough — finding the Supabase URL and anon key](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/releases/download/demo-latest/setup-assistant-demo.gif)](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/releases/download/demo-latest/clipverse-setup-assistant.mp4)
+[![Setup assistant walkthrough — finding the Supabase URL and anon key](https://github.com/pruthvikannari/CLIPVERSE/releases/download/demo-latest/setup-assistant-demo.gif)](https://github.com/pruthvikannari/CLIPVERSE/releases/download/demo-latest/clipverse-setup-assistant.mp4)
 
-*Real recording of the built app: open **Setup help**, ask “where do i find my supabase anon key”, follow the steps, copy the value. [Watch the MP4](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/releases/download/demo-latest/clipverse-setup-assistant.mp4).*
+*Real recording of the built app: open **Setup help**, ask “where do i find my supabase anon key”, follow the steps, copy the value. [Watch the MP4](https://github.com/pruthvikannari/CLIPVERSE/releases/download/demo-latest/clipverse-setup-assistant.mp4).*
 
 ---
 
@@ -196,7 +196,7 @@ CLIPVERSE/
 
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App.git
+   git clone https://github.com/pruthvikannari/CLIPVERSE.git
    cd CLIPVERSE---A-Clipping-Automation-App
    ```
 
@@ -214,7 +214,7 @@ CLIPVERSE/
 4. **Set up Supabase** (free plan, phone-friendly):
    Follow [docs/CENTRAL_AUTH_SETUP.md](docs/CENTRAL_AUTH_SETUP.md) for the central project, encrypted credential vault, Edge Function deployment and the one-file template database. Quotas live in [docs/SUPABASE_FREE_PLAN_SETUP.md](docs/SUPABASE_FREE_PLAN_SETUP.md); [docs/PHONE_SETUP.md](docs/PHONE_SETUP.md) covers the same steps from a phone. Then put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env` (or GitHub secrets for the APK).
 
-   > 📺 **Watch instead:** [setup assistant walkthrough (23 s)](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/releases/download/demo-latest/clipverse-setup-assistant.mp4) — finding the Supabase URL and anon key from inside the app, recorded from the real build. Poster frame: [14 s](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/releases/download/demo-latest/frame-14s.png).
+   > 📺 **Watch instead:** [setup assistant walkthrough (23 s)](https://github.com/pruthvikannari/CLIPVERSE/releases/download/demo-latest/clipverse-setup-assistant.mp4) — finding the Supabase URL and anon key from inside the app, recorded from the real build. Poster frame: [14 s](https://github.com/pruthvikannari/CLIPVERSE/releases/download/demo-latest/frame-14s.png).
 
 5. **Detailed setup instructions**:  
    Consult [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for full setup instructions, local development commands, and debugging guidelines.
@@ -254,7 +254,7 @@ For security vulnerability reporting and security policies, please refer to [SEC
 
 ## 📄 License
 
-Released under the [MIT License](LICENSE) © 2026 pruthviiautomations — free to use,
+Released under the [MIT License](LICENSE) © 2026 pruthvikannari — free to use,
 modify, and distribute, provided the copyright notice is retained.
 
 ---

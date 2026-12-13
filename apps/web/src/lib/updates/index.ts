@@ -6,7 +6,7 @@ import {
   type ReleaseInfo,
 } from './core';
 
-export const UPDATE_REPO = 'pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App';
+export const UPDATE_REPO = 'pruthvikannari/CLIPVERSE';
 export const UPDATE_TAG = 'debug-latest';
 
 /** Automatic checks are cheap but not free; GitHub allows 60 anonymous API calls/h. */

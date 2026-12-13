@@ -20,10 +20,10 @@ export const WORKSPACE_TEMPLATE_REPO_PATH = 'supabase/templates/user_workspace_t
  * the link before the release promotion.
  */
 export const WORKSPACE_TEMPLATE_RAW_URL =
-  'https://raw.githubusercontent.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/main/supabase/templates/user_workspace_template.sql';
+  'https://raw.githubusercontent.com/pruthvikannari/CLIPVERSE/main/supabase/templates/user_workspace_template.sql';
 
 export const WORKSPACE_TEMPLATE_DEVELOP_RAW_URL =
-  'https://raw.githubusercontent.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/develop/supabase/templates/user_workspace_template.sql';
+  'https://raw.githubusercontent.com/pruthvikannari/CLIPVERSE/develop/supabase/templates/user_workspace_template.sql';
 
 /**
  * Supabase SQL Editor accepts a `content` query parameter that pre-fills the

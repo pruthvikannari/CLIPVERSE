@@ -171,7 +171,7 @@ Newer projects label these **publishable** (`sb_publishable_…`) and **secret**
 (`sb_secret_…`); older ones say **anon** and **service_role**. Either pair works
 with the client used here.
 
-Not sure where they are? Watch the [23-second walkthrough](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/releases/download/demo-latest/clipverse-setup-assistant.mp4)
+Not sure where they are? Watch the [23-second walkthrough](https://github.com/pruthvikannari/CLIPVERSE/releases/download/demo-latest/clipverse-setup-assistant.mp4)
 or ask the in-app Setup Assistant: *"where do i find my supabase anon key"*.
 
 ---
