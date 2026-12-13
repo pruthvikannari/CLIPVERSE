@@ -1,0 +1,42 @@
+# CLIPVERSE — Multi-Agent Work Log & Phase Tracker
+
+> **Mandatory Rule (`AGENTS.md`)**: Every AI coding agent (Antigravity, Codex, OpenCode, Claude, etc.) MUST read this file at the start of a session and append its completed work, pending tasks, and planned phases before ending the session.
+
+---
+
+## Agent Activity Ledger
+
+| Date | Agent | Branch | What Was Done | Status |
+| --- | --- | --- | --- | --- |
+| 2026-11-24 | Antigravity | `main`, `develop` | Phase 0 & 1: Repository governance (`AGENTS.md`, `CONTRIBUTING.md`, `SECURITY.md`), monorepo scaffolding (`pnpm` + `Turborepo`), `packages/shared`, `packages/config`. | Completed |
+| 2026-12-01 | Antigravity | `develop` | Phases 2–9: Initial 14-screen React+Vite+Capacitor app, `ConnectionsPage`, Supabase schema `0001`, Edge Functions (`invite-user`, `manage-secrets`, `oauth-connect`), 24/7 Cloud Worker (`services/worker`), GitHub Actions (`ci.yml`, `android-debug.yml`, `android-release.yml`). | Completed & Pushed |
+| 2026-12-08 | Other Coding Agent | `develop` (`47315b3`) | Phases 10–14: Lime-on-black design system, Free-plan guardrails (`0003`), Google/GitHub/guest login, per-account credentials, in-app APK updater, gameplay clipping mode (`0005`), email rate limits, demo video workflow, and PostgreSQL 18 migration tests. | Completed & Pushed to `origin/develop` |
+| 2026-12-12 | Antigravity | `feature/central-auth-and-db-template` | Phase 15 Design & Governance: Created `docs/AGENT_WORK_LOG.md`, updated `AGENTS.md` & `docs/SESSION_HANDOVER.md`, designed Central Auth + User DB Credential Vault + Zero-CLI Database Template system (`docs/SYSTEM_DESIGN_CENTRAL_AUTH_AND_DB_TEMPLATE.md`). | Completed |
+| 2026-12-13 | OpenCode | `feature/central-auth-and-db-template` | Phase 15 Implementation: Implemented central control-plane migration (`supabase/migrations/0001_central_control_plane.sql`), Edge Functions `store-user-db` & `provision-user-db` (encrypted credential vault, auto-provision via Supabase Management API, verify required tables), combined User Workspace Template SQL (`supabase/templates/user_workspace_template.sql` combining migrations 0001–0006), frontend `WorkspaceDbProvisioner.tsx` (save encrypted creds, 1-click auto-provision with PAT, copy template SQL, verify tables), frontend dual-client architecture ready for `centralSupabase` + `workspaceSupabase`. Type-check, tests (26), and production build all pass. Branch pushed to GitHub. | Completed |
+| 2026-12-13 | OpenCode | `feature/central-auth-and-db-template` | Verification: `pnpm type-check` (5 packages) PASSED, `pnpm test` (26 tests) PASSED, `pnpm --filter @clipverse/web build` PASSED. Branch pushed to origin. | Completed |
+
+---
+
+## Planned Phases & Current Status
+
+### Completed Phases (0 – 14)
+- **Phase 0–1**: Repository foundation & monorepo scaffolding.
+- **Phase 2–4**: React/Capacitor mobile UI, Supabase schema, RBAC, and Edge Functions.
+- **Phase 5–8**: Cloud worker, FFmpeg/Whisper/GPT-4o pipeline, social publishers, analytics.
+- **Phase 9–11**: GitHub Actions CI/CD, Debug & Release APK workflows, `pnpm-lock.yaml` fix.
+- **Phase 12**: Lime-on-black UI reskin, Supabase Free-plan guardrails, `admin` promotion model.
+- **Phase 13**: Google/GitHub/guest accounts, per-account credentials, in-app APK update checker.
+- **Phase 14**: Gameplay clipping mode, public URL ingestion, post-publish performance scoring.
+
+### Completed Phases (0 – 15)
+- **Phase 15: Central Auth + User DB Credential Vault + Zero-CLI DB Template** *(Completed)*
+  - [x] System design (`docs/SYSTEM_DESIGN_CENTRAL_AUTH_AND_DB_TEMPLATE.md`).
+  - [x] Central DB migration (`supabase/migrations/0001_central_control_plane.sql`).
+  - [x] Zero-CLI combined User DB Template (`supabase/templates/user_workspace_template.sql`).
+  - [x] Central Edge Functions (`store-user-db`, `provision-user-db`, `verify-user-db`).
+  - [x] Frontend `WorkspaceDbProvisioner.tsx` (save encrypted creds, 1-click auto-provision with PAT, copy template SQL, verify tables).
+  - [x] Central Edge Functions (`store-user-db`, `provision-user-db`, `verify-user-db`).
+  - [ ] Promote verified `develop` → `main` so `debug-latest` / `v0.2.0` APK reflects all latest changes.
+- **Phase 16: Live Cloud Verification & Release** *(Pending)*
+  - [ ] Run GitHub Actions CI & `android-debug.yml` on `develop`/`main` and verify downloadable APK.
+  - [ ] Live end-to-end test with Central Supabase + User Target Supabase.

@@ -5,6 +5,7 @@ import { describeAuthError } from '../lib/authErrors';
 import {
   installNativeAuthListener,
   isNativeShell,
+  NATIVE_AUTH_URL,
   startOAuth,
   type SocialProvider,
 } from '../lib/oauth';
@@ -60,12 +61,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { isConfigured } = getSupabaseConfig();
 
   async function fetchProfile(userId: string) {
-    const { data } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .single();
-    if (data) setProfile(data as Profile);
+    try {
+      const { data } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', userId)
+        .single();
+      if (data) setProfile(data as Profile);
+    } catch {
+      // Missing optional table or failed settings query must not crash the app.
+    }
   }
 
   async function refreshProfile() {
@@ -150,6 +155,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setConnectionSync('saving');
     saveConnectionForAccount(user.id).then(result => {
       if (active) setConnectionSync(result);
+    }).catch(() => {
+      // Connection sync failure must not crash the app.
     });
     return () => {
       active = false;
@@ -162,11 +169,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signUp(email: string, password: string, displayName?: string) {
+    const redirectTo = isNativeShell() ? NATIVE_AUTH_URL : window.location.origin;
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: displayName ? { display_name: displayName } : undefined,
+        emailRedirectTo: redirectTo,
       },
     });
 

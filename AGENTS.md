@@ -115,8 +115,28 @@ Documentation is a first-class deliverable. Whenever code, APIs, architecture, o
 - `docs/DEVELOPMENT.md`: Local setup guide, scripts, environment setup, and debugging.
 - `docs/ROADMAP.md`: Milestones, priority queue, and progress tracking.
 - `docs/SESSION_HANDOVER.md`: Session continuity state, last completed milestone, current task, modified files, test results, known errors, and exact next steps.
+- `docs/AGENT_WORK_LOG.md`: Multi-agent ledger recording which agent completed what, pending tasks, and planned phases.
 - `CHANGELOG.md`: Chronological record of additions, fixes, and breaking changes.
 - `.env.example`: Keep environment variable examples up to date whenever new config keys are added.
+
+### 7.1 README Feature Sync Rule (Mandatory)
+
+**Every time a new user-facing feature, tool, screen, integration, or capability is added and merged to `main` (via `develop` → PR → merge), the `README.md` must be updated in the same commit or PR to reflect it.**
+
+Specifically:
+
+1. **Features list** (`## ⚡ Key Features` section): Add a bullet describing the new capability in user language.
+2. **Tech stack table** (`## 🛠️ Technology Stack`): Add new dependencies, services, or platforms if relevant.
+3. **Architecture diagram/description** (`## 🏗️ System Architecture`): Update if the component map changes.
+4. **Screenshots/GIFs/Walkthroughs**: Add or update media links if the feature has a visible UI.
+5. **Getting Started / Setup**: Update if the feature changes prerequisites or setup steps.
+
+**Enforcement:**
+- CI check (future): `README.md` must be modified in any PR that adds `feat:` or `feat(*)` commits.
+- Code review gate: Reviewers must verify `README.md` reflects the change before approval.
+- No feature is "done" until the user can read about it in the README.
+
+**Rationale:** The README is the single source of truth for what CLIPVERSE *does*. If it's not in the README, it doesn't exist for users, stakeholders, or future agents.
 
 ---
 
@@ -160,13 +180,9 @@ flowchart TD
 2. Push commits to GitHub when safe.
 3. Update `CHANGELOG.md`.
 4. Update `docs/ROADMAP.md`.
-5. Update `docs/SESSION_HANDOVER.md` with:
-   - Last completed milestone.
-   - Current development task.
-   - Files modified.
-   - Tests performed and results.
-   - Known errors.
-   - Exact next steps.
+5. Update `docs/SESSION_HANDOVER.md` and `docs/AGENT_WORK_LOG.md` with:
+   - Which agent completed what, current development task, and planned phases.
+   - Last completed milestone, files modified, tests performed and results, known errors, and exact next steps.
 6. Never claim unfinished work is complete.
 
 ### At the beginning of every new session:

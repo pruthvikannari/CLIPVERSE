@@ -10,7 +10,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Versioned Android artifacts**: debug and signed release APKs now use `CLIPVERSE-<type>-v<root-package-version>.apk`; the app update checker follows the versioned debug asset.
+- **Central Auth + Credential Vault (Phase 15)**: Users can now log into CLIPVERSE immediately via Central Supabase (no setup screen blocking), then add and encrypt their own Target Supabase URL + Anon Key in the Connections screen.
+- **Zero-CLI Database Provisioning**: `supabase/functions/store-user-db` encrypts and stores user DB credentials (AES-256-GCM). `supabase/functions/provision-user-db` auto-creates all required CLIPVERSE tables, columns, triggers, RLS policies, and seed rows in the user's target Supabase project via the Management API (one-time PAT, never stored). `verify-user-db` checks table readiness.
+- **User Workspace Template**: `supabase/templates/user_workspace_template.sql` — a single idempotent SQL file combining migrations 0001–0006, pasteable into Supabase SQL Editor or auto-applied via 1-click provisioning.
+- **Frontend `WorkspaceDbProvisioner.tsx`**: Save target DB credentials, 1-click auto-provision with Supabase PAT (never stored), copy template SQL to clipboard, verify all required tables exist.
+- **Auth error handling**: provider-not-enabled, unsupported-provider, OAuth callback failed,
+  invalid redirect URI, and auth-email rate-limit errors now map to actionable guidance
+  instead of raw Supabase text (`lib/authErrors.ts`, `lib/oauth.ts`).
+- **Email signup redirect**: `signUp()` passes explicit `emailRedirectTo`
+  (`clipverse://auth-callback` on Android, `window.location.origin` on web) so confirmation
+  links never fall back to `localhost:3000`.
+- **Global error boundary**: catches rendering errors, shows a friendly CLIPVERSE screen
+  with "Try again" / "Return to sign in", app version and build commit, and safe diagnostics
+  only (no secrets or tokens). Async startup calls (`fetchProfile`,
+  `saveConnectionForAccount`, `NotificationProvider`, `initCapacitorPlugins`) catch errors
+  safely so a missing optional table never crashes the app.
+- **Forgot password flow**: email input with format validation, `resetPasswordForEmail()` with
+  native/web redirect URL, generic "If an account exists…" response, recovery screen with
+  new-password + confirm (min 8 chars), `updateUser({password})`, expired/invalid/already-used
+  link handling.
+- **Resend confirmation email**: button with 60s client-side cooldown, disabled while sending,
+  generic success, "already confirmed" guidance, and rate-limit guard.
+- **Auth email rate limit**: Edge Function `supabase/functions/auth-email-guard/index.ts` plus
+  migration `0006_auth_email_rate_limits.sql` — 10 requests per recipient per rolling 24-hour
+  period for `password_reset`, `email_confirmation`, `email_confirmation_resend`. SHA-256 hash
+  of the email (never raw), atomic DB increment, RLS deny-all for normal users.
+- **Setup Assistant knowledge**: new topics for enabling Google, enabling GitHub, enabling
+  anonymous (guest) sign-in, configuring redirect URLs (`clipverse://auth-callback`,
+  `localhost:3000`, production domain), and authentication email daily limit.
+- **Versioned Android artifacts**: debug and signed release APKs now use
+  `CLIPVERSE-<type>-v<root-package-version>.apk`; the app update checker follows the
+  versioned debug asset.
 - **Contact placeholder**: README includes a clearly marked support email placeholder for suggestions, questions, bug reports, security concerns, and complaints.
 - **Responsible-use documentation**: README now clearly explains user data ownership, credential protection, backups, copyright/platform compliance, AI review requirements, and the software-as-is limitation of liability.
 - **Gameplay clipping and post-publish scoring**:
@@ -120,6 +150,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `android-actions/setup-android@v3` ran `sdkmanager tools`, a package Google no longer serves (`Failed to find package 'tools'`). Migrated to `@v4`; `actions/setup-java@v4` → `@v5`.
   - `apps/web` was missing the `@clipverse/config` devDependency, so `tsc` could not resolve the shared `tsconfig.base.json`.
   - Added `apps/web/src/vite-env.d.ts` so `import.meta.env` is typed (`TS2339` on `VITE_SUPABASE_*`).
+- **Android debug APK signing**: `android-debug.yml` now decodes a stable debug keystore from
+  `ANDROID_DEBUG_KEYSTORE_BASE64` (GitHub secret) into runner temp, builds with that keystore,
+  and deletes the temp file after the build. This means debug APKs can be installed over
+  previous versions without uninstalling. Release signing remains separate via
+  `ANDROID_KEYSTORE_BASE64` etc. APK updates still require Android user confirmation.
 
 ### Pending Execution / External Credentials
 - Signed **release** APK (pending `ANDROID_KEYSTORE_BASE64` / key alias / passwords secrets).
