@@ -32,7 +32,7 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 | Phase 13 | Google/GitHub/guest accounts, per-account credentials, in-app update checker | Implemented — 0004, OAuth deep link, account panel, `debug-latest` release check |
 | Phase 14 | Independent CLIPVERSE gameplay engine and post-publish scoring | Implemented in code — 0005, gaming mode, public URL ingestion, analytics sync; live migration/provider verification pending |
 | Phase 15 | Auth hardening + Central Auth & DB Credential Vault + Zero-CLI DB Template | Implemented — provider errors, email redirects, error boundary, forgot password, resend, rate limits; central auth, encrypted credential vault, auto-provision Edge Functions, workspace template SQL |
-| Phase 16 | Multi-device connection sync: QR code transfer + encrypted backup file import/export | **Not Yet Implemented** — planned |
+| Phase 16 | Workspace data plane (run queries against each user's own project) + multi-device sync: QR transfer and encrypted backup import/export | **Not Yet Implemented** — planned |
 
 ---
 
@@ -136,9 +136,15 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 - [x] Encrypted Credential Vault: `user_database_credentials` table, AES-256-GCM encryption, RLS owner-only access
 - [x] Edge Functions: `store-user-db` (save/encrypt/get/delete credentials), `provision-user-db` (auto-provision via Supabase Management API with one-time PAT, verify required tables)
 - [x] Zero-CLI DB Template: `supabase/templates/user_workspace_template.sql` (combined idempotent migrations 0001–0006, tables, triggers, RLS, seed rows)
-- [x] Frontend `WorkspaceDbProvisioner.tsx`: save target DB creds, 1-click auto-provision, copy template SQL, verify tables
+- [x] Direct template link: `lib/workspaceTemplate.ts` builds the Supabase SQL Editor `?content=` prefill URL used by the Connections screen and the Setup Assistant
+- [x] One-tap template install: `provision-user-db` runs the template via the Management API with a transient `sbp_` PAT
+- [x] Frontend `WorkspaceDbProvisioner.tsx`: save target DB creds, one-tap install, prefilled SQL Editor link, copy template SQL, verify tables
+- [x] Central vault in normal migration history (`0007`), excluded from the user template
+- [x] `supabase-functions-deploy.yml`: deploy Edge Functions from the Actions tab (no local CLI)
+- [x] Setup Assistant: APK-build topic removed; "Create database from template" topic with the prefilled template link
 
-### 7. Phase 16 — Multi-Device Connection Sync (Planned)
+### 7. Phase 16 — Workspace data plane & multi-device sync (Planned)
+- [ ] **Workspace data plane**: run workspace queries against the user's own project. Needs an auth strategy the user's project can verify (central-issued asymmetric JWT + JWKS, or workspace sign-in) so the template's `auth.uid()` RLS policies work; until then the app uses the project compiled into the APK.
 - [ ] **QR code transfer**: Export connection config (Supabase URL + anon key) as QR from Settings → Account; scan on new device to auto-fill Setup
 - [ ] **Encrypted backup file**: Export `clipverse-config.json` (AES-256-GCM encrypted with user passphrase) containing provider + Supabase credentials; import on new device
 - [ ] **Security**: No central registry; credentials never leave user control; local-only encryption; passphrase never stored

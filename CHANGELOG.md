@@ -11,9 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Central Auth + Credential Vault (Phase 15)**: Users can now log into CLIPVERSE immediately via Central Supabase (no setup screen blocking), then add and encrypt their own Target Supabase URL + Anon Key in the Connections screen.
-- **Zero-CLI Database Provisioning**: `supabase/functions/store-user-db` encrypts and stores user DB credentials (AES-256-GCM). `supabase/functions/provision-user-db` auto-creates all required CLIPVERSE tables, columns, triggers, RLS policies, and seed rows in the user's target Supabase project via the Management API (one-time PAT, never stored). `verify-user-db` checks table readiness.
-- **User Workspace Template**: `supabase/templates/user_workspace_template.sql` — a single idempotent SQL file combining migrations 0001–0006, pasteable into Supabase SQL Editor or auto-applied via 1-click provisioning.
-- **Frontend `WorkspaceDbProvisioner.tsx`**: Save target DB credentials, 1-click auto-provision with Supabase PAT (never stored), copy template SQL to clipboard, verify all required tables exist.
+- **Zero-CLI Database Provisioning**: `supabase/functions/store-user-db` encrypts and stores user DB credentials (AES-256-GCM). `supabase/functions/provision-user-db` auto-creates all required CLIPVERSE tables, columns, triggers, RLS policies, and seed rows in the user's target Supabase project via the Management API (one-time PAT, never stored). The `verify` action of the same function checks table readiness.
+- **User Workspace Template**: `supabase/templates/user_workspace_template.sql` — a single idempotent SQL file combining migrations 0001–0006, pasteable into Supabase SQL Editor or auto-applied via one-tap provisioning.
+- **One-tap template link**: the Connections screen and the Setup Assistant both open Supabase's SQL Editor with the whole template pre-filled (`?content=` deep link), so a user only presses **Run** — no migrations, no CLI. `lib/workspaceTemplate.ts` is the single source for the SQL, the prefilled link and the raw-file URL.
+- **GitHub Actions function deploy**: `.github/workflows/supabase-functions-deploy.yml` deploys the Edge Functions from the Actions tab, so setup needs no local Supabase CLI.
+- **Frontend `WorkspaceDbProvisioner.tsx`**: Save target DB credentials, one-tap template install with Supabase PAT (never stored), prefilled SQL Editor template link, copy template SQL to clipboard, verify all required tables exist.
 - **Auth error handling**: provider-not-enabled, unsupported-provider, OAuth callback failed,
   invalid redirect URI, and auth-email rate-limit errors now map to actionable guidance
   instead of raw Supabase text (`lib/authErrors.ts`, `lib/oauth.ts`).
@@ -66,7 +68,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Docs**: README login/update features, `docs/SUPABASE_FREE_PLAN_SETUP.md` section 4 (Google/GitHub/guest + redirect URLs), `docs/PHONE_SETUP.md`, `docs/ARCHITECTURE.md` (§2.5/§2.6) and `ACCESSIBILITY.md`.
 
 ### Changed
-- `supabase/config.toml`: anonymous sign-ins enabled; Google/GitHub provider stubs documented.
+- **Setup Assistant**: the "Build and download the APK" topic is removed from the curated knowledge base and from the default suggestions; the assistant now opens with template-database, connection and worker topics only. "Create the Supabase database" became **"Create database from template"** with the prefilled SQL Editor link and the raw template URL.
+- `supabase/migrations/0007_central_control_plane.sql`: the central credential vault now lives in the normal migration history (applied by `supabase db push`), is idempotent, and is deliberately excluded from the user workspace template.
+- `supabase/config.toml`: anonymous sign-ins enabled; Google/GitHub provider stubs documented; `store-user-db`, `provision-user-db` and `auth-email-guard` registered with `verify_jwt = true`.
 - `detectSessionInUrl` is now `true` with `flowType: 'pkce'` so OAuth returns complete a session; device storage still overrides build-time Supabase config.
 - `docs/ARCHITECTURE.md` no longer claims Next.js or S3; it records React + Vite + Capacitor and Supabase Storage only.
 - **Public availability (Creator self-signup)**:

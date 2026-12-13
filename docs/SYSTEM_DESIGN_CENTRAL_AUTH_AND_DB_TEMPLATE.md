@@ -21,7 +21,7 @@ The new **Dual-Plane Architecture** separates:
 flowchart TD
     App["Android APK (React + Capacitor)"]
     Central["CLIPVERSE Central Supabase\n(Auth + Encrypted User DB Credentials)"]
-    Provisioner["Central Edge Functions\n(store-user-db / provision-user-db / verify-user-db)"]
+    Provisioner["Central Edge Functions\n(store-user-db / provision-user-db)"]
     MgmtAPI["Supabase Management API\n(POST /v1/projects/{ref}/database/query)"]
     UserDB["User's Own Target Supabase\n(Clean Template: profiles, sources, jobs, clips, analytics)"]
     Worker["24/7 Cloud Worker\n(Reads User DB + Central Vault)"]
@@ -60,13 +60,13 @@ To create the required tables, columns, and initial rows in the user's untouched
   - All tables, columns, triggers, RLS policies, storage bucket, and default `clipping_engines` / `system_config` rows are created in seconds.
 - **Path B — One-Click Copy + Auto-Verify (Fallback)**:
   - User taps **Copy Template SQL** → opens Supabase **SQL Editor** → pastes & clicks **Run**.
-  - User taps **Verify Database** → `verify-user-db` checks that all required tables (`profiles`, `video_sources`, `processing_jobs`, `clips`, `publishing_jobs`, `social_accounts`, `clip_analytics`, `notifications`, `clipping_engines`) are reachable.
+  - User taps **Verify Database** → the `verify` action of `provision-user-db` checks that all required tables (`profiles`, `video_sources`, `processing_jobs`, `clips`, `publishing_jobs`, `social_accounts`, `clip_analytics`, `notifications`, `clipping_engines`) are reachable.
 
 ---
 
 ## 4. Database Schemas
 
-### 4.1 Central Control-Plane (`supabase/central_migrations/0001_central_control_plane.sql`)
+### 4.1 Central Control-Plane (`supabase/migrations/0007_central_control_plane.sql`)
 - `user_database_credentials`:
   - `id` (UUID PK)
   - `central_user_id` (UUID FK → `auth.users`, UNIQUE)
@@ -80,7 +80,21 @@ To create the required tables, columns, and initial rows in the user's untouched
   - `created_at`, `updated_at`
 
 ### 4.2 User Workspace Template (`supabase/templates/user_workspace_template.sql`)
-A single, self-contained, idempotent SQL file combining `0001`–`0005` with only the exact tables, columns, triggers, RLS policies, and seed rows required by CLIPVERSE.
+A single, self-contained, idempotent SQL file combining `0001`–`0006` with only the exact tables, columns, triggers, RLS policies, and seed rows required by CLIPVERSE. It deliberately excludes `0007` (the central credential vault).
+
+---
+
+## 4.3 Implementation status (Phase 15)
+
+| Piece | Status |
+| --- | --- |
+| Central login (email, Google, GitHub, guest) | Done |
+| `0007` credential vault + owner-only RLS | Done |
+| `store-user-db` (encrypt/store/get/delete) | Done |
+| `provision-user-db` (`auto_provision` via transient PAT, `verify`) | Done |
+| Single-file template + prefilled SQL Editor link + copy button | Done |
+| Cross-device restore of URL/key | Done (vault row is fetched on login) |
+| Running all workspace queries against the user's own project | **Pending — Phase 16** (needs a workspace auth strategy so RLS in the user's project can identify the central user) |
 
 ---
 

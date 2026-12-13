@@ -14,6 +14,7 @@
 | 2026-12-12 | Antigravity | `feature/central-auth-and-db-template` | Phase 15 Design & Governance: Created `docs/AGENT_WORK_LOG.md`, updated `AGENTS.md` & `docs/SESSION_HANDOVER.md`, designed Central Auth + User DB Credential Vault + Zero-CLI Database Template system (`docs/SYSTEM_DESIGN_CENTRAL_AUTH_AND_DB_TEMPLATE.md`). | Completed |
 | 2026-12-13 | OpenCode | `feature/central-auth-and-db-template` | Phase 15 Implementation: Implemented central control-plane migration (`supabase/migrations/0001_central_control_plane.sql`), Edge Functions `store-user-db` & `provision-user-db` (encrypted credential vault, auto-provision via Supabase Management API, verify required tables), combined User Workspace Template SQL (`supabase/templates/user_workspace_template.sql` combining migrations 0001–0006), frontend `WorkspaceDbProvisioner.tsx` (save encrypted creds, 1-click auto-provision with PAT, copy template SQL, verify tables), frontend dual-client architecture ready for `centralSupabase` + `workspaceSupabase`. Type-check, tests (26), and production build all pass. Branch pushed to GitHub. | Completed |
 | 2026-12-13 | OpenCode | `feature/central-auth-and-db-template` | Verification: `pnpm type-check` (5 packages) PASSED, `pnpm test` (26 tests) PASSED, `pnpm --filter @clipverse/web build` PASSED. Branch pushed to origin. | Completed |
+| 2026-12-13 | OpenCode | `develop` | Merged Phase 15 into `develop` (`83b88c6`); wired `WorkspaceDbProvisioner` into `ConnectionsPage`; added `lib/workspaceTemplate.ts` (single template source + Supabase SQL Editor prefilled link); moved the vault to `supabase/migrations/0007_central_control_plane.sql` (idempotent, excluded from the user template); added `supabase-functions-deploy.yml`; Setup Assistant: removed the APK-build topic and replaced "Create the Supabase database" with "Create database from template" + direct prefilled link; new `docs/CENTRAL_AUTH_SETUP.md`; README/ROADMAP/CHANGELOG/PHONE_SETUP/FREE_PLAN docs updated. Type-check, 26 tests and production build pass. | Completed & Pushed |
 
 ---
 
@@ -31,11 +32,10 @@
 ### Completed Phases (0 – 15)
 - **Phase 15: Central Auth + User DB Credential Vault + Zero-CLI DB Template** *(Completed)*
   - [x] System design (`docs/SYSTEM_DESIGN_CENTRAL_AUTH_AND_DB_TEMPLATE.md`).
-  - [x] Central DB migration (`supabase/migrations/0001_central_control_plane.sql`).
+  - [x] Central DB migration (`supabase/migrations/0007_central_control_plane.sql`).
   - [x] Zero-CLI combined User DB Template (`supabase/templates/user_workspace_template.sql`).
-  - [x] Central Edge Functions (`store-user-db`, `provision-user-db`, `verify-user-db`).
-  - [x] Frontend `WorkspaceDbProvisioner.tsx` (save encrypted creds, 1-click auto-provision with PAT, copy template SQL, verify tables).
-  - [x] Central Edge Functions (`store-user-db`, `provision-user-db`, `verify-user-db`).
+  - [x] Central Edge Functions (`store-user-db`, `provision-user-db` with `auto_provision` + `verify` actions).
+  - [x] Frontend `WorkspaceDbProvisioner.tsx` (save encrypted creds, one-tap template install with PAT, prefilled SQL Editor template link, copy template SQL, verify tables).
   - [ ] Promote verified `develop` → `main` so `debug-latest` / `v0.2.0` APK reflects all latest changes.
 - **Phase 16: Live Cloud Verification & Release** *(Pending)*
   - [ ] Run GitHub Actions CI & `android-debug.yml` on `develop`/`main` and verify downloadable APK.

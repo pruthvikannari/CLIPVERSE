@@ -58,6 +58,13 @@ You now have a **project ref**, visible in the URL:
 
 ## 3. Run the five migrations — in this order
 
+> **Fastest path (recommended):** paste the single
+> [`supabase/templates/user_workspace_template.sql`](../supabase/templates/user_workspace_template.sql)
+> into the SQL Editor and press **Run** once — it already contains migrations `0001`–`0006`
+> (tables, triggers, RLS, seed rows). The per-file list below is for auditing or partial
+> upgrades. Migration `0007_central_control_plane.sql` is **central-only** (encrypted
+> credential vault) — never apply it to a user's own database.
+
 Supabase dashboard → **SQL Editor** → **New query**. Paste the whole file, press
 **Run**, wait for *"Success. No rows returned"*, then repeat for the next one.
 

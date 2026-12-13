@@ -82,11 +82,11 @@ The app uses **Supabase Auth** as its account backend. Until a project is
 connected, the app opens on **Setup**; after that you get the normal
 **Sign in / Create account** screen.
 
-1. **Create a free project** at [supabase.com](https://supabase.com/dashboard), then run `0001` → `0002` → `0003` → `0004` → `0005` from `supabase/migrations/` in the SQL Editor ([full guide](docs/SUPABASE_FREE_PLAN_SETUP.md)).
+1. **Create a free project** at [supabase.com](https://supabase.com/dashboard/new/_). For your own workspace, open the prefilled [CLIPVERSE template](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/blob/develop/supabase/templates/user_workspace_template.sql) in the SQL Editor and press **Run** — that one file replaces migrations `0001` → `0006`. To run CLIPVERSE's own central project instead, apply `0001` → `0007` from `supabase/migrations/` ([full guide](docs/CENTRAL_AUTH_SETUP.md)).
 2. **Copy two values** — Supabase → **Project Settings → API**:
    - **Project URL** — `https://<ref>.supabase.co`
    - **anon / publishable key** — the long public key. *Never* the `service_role` / secret key.
-3. **Paste both** into the app's Setup screen and tap **Connect & Continue** — the pair is cached on the device and attached to the signed-in account (`user_connections`, owner-only RLS) — or add them as GitHub secrets so the APK ships configured.
+3. **Paste both** into **Connections → Workspace Database** and tap **Save DB Credentials** — the pair is encrypted in CLIPVERSE's central vault and linked to your account, so a second phone only needs your login — or add them as GitHub secrets so the APK ships configured.
 4. **Pick an account** — **Google**, **GitHub**, **guest**, or email & password. The first account becomes the admin; everyone after that is a creator and can sign up freely. Google, GitHub and guest need to be switched on once in **Authentication → Providers** and **URL Configuration** ([step-by-step](docs/SUPABASE_FREE_PLAN_SETUP.md#4-enable-google-github-and-guest-sign-in)).
 
 [![Setup assistant walkthrough — finding the Supabase URL and anon key](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/releases/download/demo-latest/setup-assistant-demo.gif)](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/releases/download/demo-latest/clipverse-setup-assistant.mp4)
@@ -108,6 +108,8 @@ connected, the app opens on **Setup**; after that you get the normal
 - **👥 Multi-Channel Management**: Manage multiple creator brands, client channels, and social accounts in one workspace.
 - **🎛️ Unified Studio Dashboard**: Review, fine-tune, edit captions, and monitor background processing jobs in real time.
 - **🔐 Three ways in**: Google, GitHub, or a guest session, alongside email & password. The Setup Assistant and Cloud Setup Assistant cover the provider configuration; every account stores its own workspace credentials and can switch account or sign out from **Settings → Account**.
+- **🏠 Login first, database later**: you are never blocked by a setup wizard. Sign in to CLIPVERSE's central project, then attach your own Supabase project whenever you are ready.
+- **🧩 Create database from template**: the Connections screen stores your project URL + anon key (encrypted, linked to your account) and creates every table, trigger, RLS policy and seed row from one template — either with a prefilled **Open Template in SQL Editor** link or a one-tap install. No CLI, no migration-by-migration setup. Saved credentials are restored on any device you sign into ([setup guide](docs/CENTRAL_AUTH_SETUP.md)).
 - **🔑 Forgot password**: Reset your password from the app — enter your email, receive a reset link, and set a new password (min 8 chars). The app never reveals whether an email exists.
 - **📧 Resend confirmation**: After signup, request a new confirmation email with a 60-second cooldown and daily rate-limit guard.
 - **📉 Auth email rate limit**: Max 10 authentication emails per recipient per rolling 24-hour period (password reset, confirmation, resend). Uses SHA-256 hashed emails — raw addresses are never stored.
@@ -158,6 +160,7 @@ CLIPVERSE/
 ├── .github/                  # GitHub Issue & PR templates, CI workflows
 ├── docs/                     # Comprehensive project documentation
 │   ├── ARCHITECTURE.md       # Architectural specifications & data flows
+│   ├── CENTRAL_AUTH_SETUP.md # Central login, credential vault & template DB setup
 │   ├── DEVELOPMENT.md        # Local environment & contributor guide
 │   ├── PHONE_SETUP.md        # Phone-only setup walkthrough
 │   ├── ROADMAP.md            # Milestones and project delivery phases
@@ -209,7 +212,7 @@ CLIPVERSE/
    ```
 
 4. **Set up Supabase** (free plan, phone-friendly):
-   Follow [docs/SUPABASE_FREE_PLAN_SETUP.md](docs/SUPABASE_FREE_PLAN_SETUP.md) — create the project, run migrations `0001` → `0005`, enable the sign-in providers, deploy the Edge Functions, then paste `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` into `.env` (or GitHub secrets for the APK). [docs/PHONE_SETUP.md](docs/PHONE_SETUP.md) covers the same steps from a phone.
+   Follow [docs/CENTRAL_AUTH_SETUP.md](docs/CENTRAL_AUTH_SETUP.md) for the central project, encrypted credential vault, Edge Function deployment and the one-file template database. Quotas live in [docs/SUPABASE_FREE_PLAN_SETUP.md](docs/SUPABASE_FREE_PLAN_SETUP.md); [docs/PHONE_SETUP.md](docs/PHONE_SETUP.md) covers the same steps from a phone. Then put `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env` (or GitHub secrets for the APK).
 
    > 📺 **Watch instead:** [setup assistant walkthrough (23 s)](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/releases/download/demo-latest/clipverse-setup-assistant.mp4) — finding the Supabase URL and anon key from inside the app, recorded from the real build. Poster frame: [14 s](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/releases/download/demo-latest/frame-14s.png).
 

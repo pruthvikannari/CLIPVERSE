@@ -9,6 +9,7 @@ This guide is designed so you can set up, deploy, and operate **CLIPVERSE** comp
 ## 1. Create Your Free Cloud Backend (Supabase)
 
 1. Open [supabase.com](https://supabase.com) in your mobile browser and create a new project named `clipverse`.
+2. **Fastest path:** open [`supabase/templates/user_workspace_template.sql`](../supabase/templates/user_workspace_template.sql) (raw copy on GitHub: [raw template](https://raw.githubusercontent.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/develop/supabase/templates/user_workspace_template.sql)), paste it into **SQL Editor → New Query**, press **Run**, and the whole schema exists — no migration-by-migration loop. The numbered steps below are the manual alternative. [Central setup guide](./CENTRAL_AUTH_SETUP.md) covers the credential vault and the in-app one-tap install.
 2. Open **SQL Editor → New Query**, paste the contents of `supabase/migrations/0001_initial_schema.sql`, and run it.
 3. New query: paste `supabase/migrations/0002_public_access_and_admin_controls.sql` and run it. **Required** — it adds public-signup safety, account revocation and the usage reports.
 4. New query: paste `supabase/migrations/0003_free_plan_guardrails.sql` and run it. **Required on the Free plan** — it adds storage quotas, media retention and the storage report.
