@@ -4,6 +4,7 @@ import {
   Trash2, RefreshCw, ExternalLink, Shield, Database, Brain, Cpu, Share2, X, HelpCircle
 } from 'lucide-react';
 import { PageHeader, Section, Badge } from '../components/ui';
+import { WorkspaceDbProvisioner } from '../components/connections/WorkspaceDbProvisioner';
 import { supabase, getSupabaseConfig } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -561,6 +562,9 @@ export function ConnectionsPage() {
           <button onClick={() => setBannerMessage(null)}><X size={14} /></button>
         </div>
       )}
+
+      {/* Per-user workspace database: stored centrally, restored on any device */}
+      <WorkspaceDbProvisioner />
 
       {/* Render Categories */}
       {(Object.keys(CATEGORY_META) as Array<keyof typeof CATEGORY_META>).map(categoryKey => {
