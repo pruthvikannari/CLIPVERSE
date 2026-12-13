@@ -88,20 +88,29 @@ function AnswerBlock({ answer }: { answer: KnowledgeAnswer }) {
         </div>
       )}
 
-      {answer.links && answer.links.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {answer.links.map(link => (
+      {(answer.copy || (answer.links && answer.links.length > 0)) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {answer.copy && (
+            <span className="inline-flex items-center gap-2 rounded-pill border border-border-default bg-bg-elevated pl-3 pr-2 py-1">
+              <span className="text-[11px] font-medium text-text-secondary">{answer.copy.label}</span>
+              <CopyButton value={answer.copy.value} />
+            </span>
+          )}
+          {answer.links?.map(link => (
             <a
               key={link.url}
               href={link.url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-accent-soft hover:underline"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-accent-soft hover:underline break-words"
             >
               {link.label} <ExternalLink size={11} />
             </a>
           ))}
         </div>
+      )}
+      {answer.copy?.hint && (
+        <p className="text-text-muted text-[10px] leading-relaxed">{answer.copy.hint}</p>
       )}
     </div>
   );

@@ -13,6 +13,19 @@ _No unreleased changes._
 
 ---
 
+## [0.2.5] - 2026-12-13
+
+### Fixed
+- **"Open CLIPVERSE template in SQL Editor" opened a broken page**: the assistant still embedded the whole ~58 KB workspace template in the URL (`?content=…`), which encodes to roughly 300 KB. Android drops intents that large, so the browser showed a truncated address instead of the Supabase SQL Editor. The topic now shows a one-tap **Copy template SQL** action plus short links (SQL Editor, new project, API settings, template file), and its steps say to paste and press **Run**.
+- **`workspaceTemplateEditorUrl()` guard**: the shared helper only prefills the editor when the encoded SQL is under 6 KB. Above that it returns the plain SQL Editor URL, so no screen can build an oversized link again. A unit test asserts the full template never ends up in a URL.
+
+### Changed
+- **Connections → Workspace Database** now leads with **Copy Template SQL** and pairs it with a plain **Open SQL Editor** link and a **Template file** link; clipboard-blocked copy explains the fallback instead of pointing at the removed prefill link.
+- **Docs**: README, `docs/CENTRAL_AUTH_SETUP.md`, `docs/ROADMAP.md` and the central-auth system design describe the copy-and-paste flow instead of a prefilled link.
+- **Version**: `0.2.5` — APK asset `CLIPVERSE-debug-v0.2.5.apk`.
+
+---
+
 ## [0.2.4] - 2026-12-13
 
 ### Added

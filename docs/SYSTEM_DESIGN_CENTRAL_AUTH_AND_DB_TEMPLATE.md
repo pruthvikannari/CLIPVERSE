@@ -93,7 +93,7 @@ A single, self-contained, idempotent SQL file combining `0001`–`0006` with onl
 | `0007` credential vault + owner-only RLS | Done |
 | `store-user-db` (encrypt/store/get/delete) | Done |
 | `provision-user-db` (`auto_provision` via transient PAT, `verify`) | Done |
-| Single-file template + prefilled SQL Editor link + copy button | Done |
+| Single-file template + copy button + short SQL Editor links (no oversized `?content=` URLs) | Done |
 | Cross-device restore of URL/key | Done (vault row is fetched on login) |
 | Workspace sign-in (`0008`, `lib/workspace.ts`): app creates/signs into an account in the user's project, password encrypted in the vault | Done |
 | Data-plane switch (`lib/db.ts`): sources/jobs/clips read+write in the user's project | Done, **experimental and off by default** |

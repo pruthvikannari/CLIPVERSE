@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSuggestions, findAnswer, OUT_OF_SCOPE_REPLY } from '../assistant/knowledge';
+import { KNOWLEDGE, defaultSuggestions, findAnswer, OUT_OF_SCOPE_REPLY } from '../assistant/knowledge';
+import { WORKSPACE_TEMPLATE_SQL } from '../workspaceTemplate';
 
 /**
  * Regression guard for the whole-app knowledge base: every common question must
@@ -70,5 +71,21 @@ describe('setup assistant whole-app knowledge', () => {
     expect(ids[0]).toBe('app-tour');
     expect(ids).toContain('ai-provider-keys');
     expect(ids).toContain('get-api-credentials');
+  });
+
+  it('keeps every assistant link short enough for an Android intent', () => {
+    for (const topic of KNOWLEDGE) {
+      for (const link of topic.links ?? []) {
+        expect(link.url.length, `${topic.id}: ${link.label}`).toBeLessThan(600);
+        expect(link.url).not.toContain('content=');
+      }
+    }
+  });
+
+  it('offers the template SQL as a copy action instead of a giant URL', () => {
+    const topic = KNOWLEDGE.find(item => item.id === 'create-supabase-project');
+    expect(topic?.copy?.label).toBe('Copy template SQL');
+    expect(topic?.copy?.value).toBe(WORKSPACE_TEMPLATE_SQL);
+    expect(topic?.copy?.value.length).toBeGreaterThan(1000);
   });
 });

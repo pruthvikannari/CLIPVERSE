@@ -135,8 +135,10 @@ Then **Actions → "Build Android Debug APK" → Run workflow**, and download
      - **One-tap template install** — paste a Supabase Personal Access Token (`sbp_…`,
        created at <https://supabase.com/dashboard/account/tokens>) and press
        **Auto-Create All Tables Now**. The token is used for that one request and is never stored.
-     - **Open Template in SQL Editor** — the prefilled link opens the Supabase SQL Editor
-       containing the whole template; press **Run**. `Copy Template SQL` does the same manually.
+     - **Copy Template SQL → Open SQL Editor** — the template is ~58 KB, far too large for a
+       URL (Android drops big intents), so the app copies it to the clipboard and opens the plain
+       SQL Editor. Paste into a new query, press **Run**, then come back and press
+       **Verify Tables**. The **Template file** link serves the same SQL if the clipboard is blocked.
    - Press **Verify Tables** to confirm every required table responds.
    - **Link the app**: the workspace password is pre-generated; press **Link this app to my database**.
      CLIPVERSE creates that account inside the user's project (or signs in if it exists) and keeps the
@@ -188,5 +190,5 @@ Both are tracked under Phase 16 in `docs/ROADMAP.md`.
 | "Server ENCRYPTION_KEY is not configured" | Run **Deploy Supabase Edge Functions** — it generates and stores the key when missing, then redeploys |
 | "Save your target Supabase URL and Anon Key first" | Credentials missing — save them before provisioning |
 | Management API error 401 | The PAT is wrong/expired; generate a new `sbp_` token |
-| "Missing tables in target database: …" | Template not run yet — use the prefilled SQL link or one-tap install |
+| "Missing tables in target database: …" | Template not run yet — Copy Template SQL, paste it in the SQL Editor and Run (or use one-tap install) |
 | Rate-limit message after 10 emails | Expected: 10 auth emails per recipient per 24 h |

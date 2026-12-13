@@ -9,7 +9,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import {
   WORKSPACE_TEMPLATE_SQL,
   SUPABASE_SQL_EDITOR_URL,
-  workspaceTemplatePrefillUrl,
+  WORKSPACE_TEMPLATE_DEVELOP_RAW_URL,
+  workspaceTemplateEditorUrl,
 } from '../../lib/workspaceTemplate';
 import {
   generateWorkspacePassword,
@@ -135,11 +136,14 @@ export function WorkspaceDbProvisioner() {
   async function handleCopySql() {
     try {
       await navigator.clipboard.writeText(WORKSPACE_TEMPLATE_SQL);
-      setStatusMsg({ type: 'success', text: 'Workspace SQL template copied! Paste it into Supabase SQL Editor and click Run.' });
+      setStatusMsg({
+        type: 'success',
+        text: 'Template copied. Open the SQL Editor, long-press the editor, tap Paste, then Run.',
+      });
     } catch {
       setStatusMsg({
         type: 'error',
-        text: 'Clipboard is blocked in this browser. Open the prefilled SQL Editor link instead.',
+        text: 'Clipboard is blocked. Open the template file link, copy it from there, then paste it in the SQL Editor.',
       });
     }
   }
@@ -277,26 +281,30 @@ export function WorkspaceDbProvisioner() {
             </button>
           </div>
 
-          {/* Option B: Copy SQL + Verify */}
+          {/* Option B: Copy SQL → SQL Editor → Verify */}
           <div className="flex flex-wrap gap-2">
-            <a
-              href={workspaceTemplatePrefillUrl()}
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={handleCopySql}
               className="btn-primary py-2 px-3 text-xs w-full justify-center"
             >
-              <ExternalLink size={13} /> Open Template in SQL Editor
-            </a>
-            <button type="button" onClick={handleCopySql} className="btn-secondary py-2 px-3 text-xs flex-1">
               <Copy size={13} /> Copy Template SQL
             </button>
             <a
-              href={SUPABASE_SQL_EDITOR_URL}
+              href={workspaceTemplateEditorUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-secondary py-2 px-3 text-xs flex-1 justify-center"
+            >
+              <ExternalLink size={13} /> Open SQL Editor
+            </a>
+            <a
+              href={WORKSPACE_TEMPLATE_DEVELOP_RAW_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="btn-secondary py-2 px-3 text-xs"
             >
-              <ExternalLink size={13} /> SQL Editor
+              <ExternalLink size={13} /> Template file
             </a>
             <button
               type="button"

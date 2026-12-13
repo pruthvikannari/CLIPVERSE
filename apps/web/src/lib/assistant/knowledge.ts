@@ -16,7 +16,8 @@ import {
   SUPABASE_API_SETTINGS_URL,
   SUPABASE_NEW_PROJECT_URL,
   WORKSPACE_TEMPLATE_DEVELOP_RAW_URL,
-  workspaceTemplatePrefillUrl,
+  WORKSPACE_TEMPLATE_SQL,
+  workspaceTemplateEditorUrl,
 } from '../workspaceTemplate';
 
 export interface KnowledgeAnswer {
@@ -26,6 +27,8 @@ export interface KnowledgeAnswer {
   summary: string;
   steps?: string[];
   code?: { label?: string; language: string; content: string };
+  /** One-tap copy for a long value that must not be rendered in the chat. */
+  copy?: { label: string; value: string; hint?: string };
   links?: { label: string; url: string }[];
 }
 
@@ -47,19 +50,20 @@ export const KNOWLEDGE: KnowledgeAnswer[] = [
       'create database from template', 'zero cli', 'no cli', 'prefilled sql',
     ],
     summary:
-      'One Supabase project per account. The CLIPVERSE template already contains every table, column, trigger, RLS policy and seed row, so there are no migrations to run one by one — open the prefilled SQL Editor link and tap Run.',
+      'One Supabase project per account. The CLIPVERSE template already contains every table, column, trigger, RLS policy and seed row, so there are no migrations to run one by one — copy the template once, paste it in the SQL Editor and press Run.',
     steps: [
       'Open supabase.com, sign in with GitHub, and create a project (name it clipverse, pick the closest region, save the database password).',
       'Wait 1-2 minutes until the project is ready.',
-      'Tap "Open CLIPVERSE template in SQL Editor" below — the complete template is pre-filled for your selected project.',
-      'Click Run. You should see "Success. No rows returned". Tables, triggers, RLS policies and seed rows are created in this single step.',
+      'Tap Copy template SQL below (or Connections → Workspace Database → Copy Template SQL).',
+      'Tap Open SQL Editor, paste into a new query, then press Run. You should see "Success. No rows returned". Tables, triggers, RLS policies and seed rows are created in this single step.',
       'Go to Project Settings → API and copy the Project URL and the anon public key.',
       'In CLIPVERSE open Connections → Workspace Database, paste both values, then tap Save DB Credentials. The key is encrypted and linked to your account, so on another phone you only log in — no re-entering keys.',
     ],
+    copy: { label: 'Copy template SQL', value: WORKSPACE_TEMPLATE_SQL },
     links: [
-      { label: 'Open CLIPVERSE template in SQL Editor', url: workspaceTemplatePrefillUrl() },
+      { label: 'Open SQL Editor', url: workspaceTemplateEditorUrl() },
       { label: 'Create a project', url: SUPABASE_NEW_PROJECT_URL },
-      { label: 'Template SQL file', url: WORKSPACE_TEMPLATE_DEVELOP_RAW_URL },
+      { label: 'Template file', url: WORKSPACE_TEMPLATE_DEVELOP_RAW_URL },
       { label: 'Project API settings', url: SUPABASE_API_SETTINGS_URL },
     ],
   },
@@ -74,7 +78,7 @@ export const KNOWLEDGE: KnowledgeAnswer[] = [
     summary:
       'You no longer need these files: the one-file CLIPVERSE template already contains migrations 0001–0006. Use the migrations only if you want to apply changes by hand on an existing project.',
     steps: [
-      'Preferred: ask "create database from template" and run the prefilled template once — that is the whole schema.',
+      'Preferred: ask "create database from template", copy the template SQL, paste it once in the SQL Editor and Run — that is the whole schema.',
       'Legacy/manual alternative: Supabase dashboard → SQL Editor → New query.',
       'Paste all of supabase/migrations/0001_initial_schema.sql and click Run. Expect "Success. No rows returned".',
       'New query again, paste supabase/migrations/0002_public_access_and_admin_controls.sql and Run.',

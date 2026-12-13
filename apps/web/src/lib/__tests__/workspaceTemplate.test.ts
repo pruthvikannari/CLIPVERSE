@@ -4,6 +4,8 @@ import {
   WORKSPACE_TEMPLATE_DEVELOP_RAW_URL,
   WORKSPACE_TEMPLATE_REPO_PATH,
   WORKSPACE_TEMPLATE_SQL,
+  canPrefillWorkspaceTemplate,
+  workspaceTemplateEditorUrl,
   workspaceTemplatePrefillUrl,
 } from '../workspaceTemplate';
 
@@ -28,11 +30,16 @@ describe('workspace template', () => {
     expect(parsed.searchParams.get('content')).toBe('select 1;\nselect 2;');
   });
 
-  it('encodes the full template into the prefill link', () => {
-    const url = workspaceTemplatePrefillUrl();
-    const content = new URL(url).searchParams.get('content');
+  it('never puts the full template in the URL (Android drops huge intents)', () => {
+    expect(canPrefillWorkspaceTemplate()).toBe(false);
+    expect(workspaceTemplateEditorUrl()).toBe(SUPABASE_SQL_EDITOR_URL);
+    expect(workspaceTemplateEditorUrl().length).toBeLessThan(200);
+    expect(workspaceTemplateEditorUrl()).not.toContain('content=');
+  });
 
-    expect(content).toBe(WORKSPACE_TEMPLATE_SQL);
+  it('still prefills the editor for a short snippet', () => {
+    expect(canPrefillWorkspaceTemplate('select 1;')).toBe(true);
+    expect(workspaceTemplateEditorUrl('select 1;')).toContain('content=select%201%3B');
   });
 
   it('exposes stable links for the UI and the assistant', () => {
