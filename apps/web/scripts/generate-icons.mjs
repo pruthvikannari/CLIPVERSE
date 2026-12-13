@@ -360,9 +360,11 @@ for (const [density, legacy, foreground] of DENSITIES) {
   const dir = join(NATIVE_RES, `mipmap-${density}`);
   write(join(dir, 'ic_launcher.png'), legacy, legacy, renderArtwork(source, bounds, legacy));
   write(join(dir, 'ic_launcher_round.png'), legacy, legacy, applyCircleMask(renderArtwork(source, bounds, legacy), legacy));
-  // Adaptive foreground: the play mark on a transparent 108dp layer, sized so
-  // it stays inside the 66dp safe zone that launchers are allowed to show.
-  write(join(dir, 'ic_launcher_foreground.png'), foreground, foreground, renderArtwork(glyph.image, glyph.bounds, foreground, 0.62));
+  // Adaptive foreground: the play mark on a transparent 108dp layer. The
+  // artwork's furthest point sits at 0.75 of the glyph box's half-diagonal, so
+  // a 0.48 coverage keeps every corner inside the 66dp safe-zone circle that
+  // launchers are allowed to show (33dp / 54dp = 0.61).
+  write(join(dir, 'ic_launcher_foreground.png'), foreground, foreground, renderArtwork(glyph.image, glyph.bounds, foreground, 0.48));
 }
 
 const PORTRAIT = [
