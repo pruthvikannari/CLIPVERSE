@@ -10,6 +10,15 @@ import {
   type SocialProvider,
 } from '../lib/oauth';
 import { saveConnectionForAccount, type ConnectionSaveResult } from '../lib/accountConnection';
+import {
+  getWorkspaceUrl,
+  getWorkspaceUserId,
+  isWorkspaceActive,
+  isWorkspaceDataPlaneEnabled,
+  linkWorkspace,
+  restoreWorkspaceSession,
+  workspaceAuthEmail,
+} from '../lib/workspace';
 
 type Profile = Database['public']['Tables']['profiles']['Row'];
 
@@ -29,6 +38,20 @@ interface AuthContextType {
   authError: string | null;
   /** Where the workspace connection was persisted for this account. */
   connectionSync: ConnectionSaveResult | 'saving' | 'idle';
+  /** True when data queries run against the user's own database. */
+  workspaceConnected: boolean;
+  /** URL of the active workspace project, when connected. */
+  workspaceUrl: string | null;
+  workspaceStatus: 'idle' | 'restoring' | 'connected';
+  /** True when data queries are routed to the user's own project (beta). */
+  workspaceDataPlane: boolean;
+  /**
+   * Owner id to write into workspace rows: the workspace `auth.users.id` when
+   * the data plane is active, otherwise the central user id.
+   */
+  dataUserId: string | null;
+  /** Re-read the local workspace client state (after linking or toggling). */
+  refreshWorkspace: () => void;
   clearAuthError: () => void;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (
@@ -57,6 +80,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [connectionSync, setConnectionSync] = useState<ConnectionSaveResult | 'saving' | 'idle'>('idle');
+  const [workspaceConnected, setWorkspaceConnected] = useState(false);
+  const [workspaceUrl, setWorkspaceUrl] = useState<string | null>(null);
+  const [workspaceStatus, setWorkspaceStatus] = useState<'idle' | 'restoring' | 'connected'>('idle');
+  const [workspaceDataPlane, setWorkspaceDataPlane] = useState(false);
 
   const { isConfigured } = getSupabaseConfig();
 
@@ -163,6 +190,68 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [isConfigured, user?.id]);
 
+  function refreshWorkspace() {
+    const active = isWorkspaceActive();
+    const dataPlane = active && isWorkspaceDataPlaneEnabled();
+    setWorkspaceConnected(active);
+    setWorkspaceUrl(active ? getWorkspaceUrl() : null);
+    setWorkspaceStatus(active ? 'connected' : 'idle');
+    setWorkspaceDataPlane(dataPlane);
+  }
+
+  // Restore the user's own database after the central login. Nothing is
+  // mandatory here: when no workspace is linked the app keeps using the
+  // project compiled into the APK.
+  useEffect(() => {
+    if (!isConfigured || !user) {
+      setWorkspaceConnected(false);
+      setWorkspaceUrl(null);
+      setWorkspaceStatus('idle');
+      setWorkspaceDataPlane(false);
+      return;
+    }
+
+    let active = true;
+    const expectedEmail = workspaceAuthEmail(user.id, user.email);
+    setWorkspaceStatus('restoring');
+
+    (async () => {
+      if (await restoreWorkspaceSession(expectedEmail)) {
+        if (active) refreshWorkspace();
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase.functions.invoke('store-user-db', {
+          body: { action: 'get', includeSecrets: true },
+        });
+        const workspace = data?.workspace;
+        if (error || !data?.configured || !workspace?.linked || !workspace?.password) {
+          if (active) setWorkspaceStatus('idle');
+          return;
+        }
+
+        const result = await linkWorkspace({
+          url: data.targetSupabaseUrl,
+          anonKey: data.anonKey,
+          email: workspace.email || expectedEmail,
+          password: workspace.password,
+        });
+
+        if (active) {
+          if (result.ok) refreshWorkspace();
+          else setWorkspaceStatus('idle');
+        }
+      } catch {
+        if (active) setWorkspaceStatus('idle');
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [isConfigured, user?.id]);
+
   async function signIn(email: string, password: string) {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     return { error: error ? describeAuthError(error.message, 'email') : null };
@@ -203,6 +292,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   }
 
+  const dataUserId = workspaceDataPlane && user
+    ? getWorkspaceUserId() ?? user.id
+    : user?.id ?? null;
   const isRevoked = Boolean(profile && profile.is_active === false);
   const authProvider = (user?.app_metadata?.provider as string | undefined) ?? null;
   const isGuest = isAnonymousUser(user);
@@ -211,6 +303,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider value={{
       session, user, profile, isLoading, isConfigured, isRevoked,
       authProvider, isGuest, authError, connectionSync,
+      workspaceConnected, workspaceUrl, workspaceStatus, workspaceDataPlane,
+      dataUserId, refreshWorkspace,
       clearAuthError: () => setAuthError(null),
       signIn, signUp, signInWithProvider, continueAsGuest, signOut, refreshProfile
     }}>

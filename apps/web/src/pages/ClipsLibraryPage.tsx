@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Film, Send, Download, Star, Clock, X, AlertCircle, BarChart2 } from 'lucide-react';
 import { PageHeader, Badge, EmptyState, LoadingSpinner } from '../components/ui';
+import { db } from '../lib/db';
 import { supabase, Database } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -8,7 +9,7 @@ type Clip = Database['public']['Tables']['clips']['Row'];
 type SocialAccount = Database['public']['Tables']['social_accounts']['Row'];
 
 export function ClipsLibraryPage() {
-  const { user } = useAuth();
+  const { user, dataUserId } = useAuth();
   const [clips, setClips] = useState<Clip[]>([]);
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -26,7 +27,7 @@ export function ClipsLibraryPage() {
   async function fetchData() {
     setIsLoading(true);
     const [clipsRes, accountsRes] = await Promise.all([
-      supabase.from('clips').select('*').order('created_at', { ascending: false }).limit(50),
+      db().from('clips').select('*').order('created_at', { ascending: false }).limit(50),
       supabase.from('social_accounts').select('*').eq('is_active', true),
     ]);
     setClips((clipsRes.data || []) as Clip[]);
@@ -56,7 +57,7 @@ export function ClipsLibraryPage() {
 
     const { error } = await supabase.from('publishing_jobs').insert({
       clip_id: publishingClip.id,
-      owner_id: user.id,
+      owner_id: dataUserId ?? user.id,
       platform: account.platform as Database['public']['Tables']['publishing_jobs']['Row']['platform'],
       social_account_id: account.id,
       status: 'scheduled',
@@ -71,7 +72,7 @@ export function ClipsLibraryPage() {
       return;
     }
 
-    await supabase.from('clips').update({ status: 'publishing' }).eq('id', publishingClip.id);
+    await db().from('clips').update({ status: 'publishing' }).eq('id', publishingClip.id);
     setPublishingClip(null);
     setIsSubmitting(false);
     fetchData();

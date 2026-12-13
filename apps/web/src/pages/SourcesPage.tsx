@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Radio, Trash2, Power, Youtube, AlertCircle, CheckCircle } from 'lucide-react';
 import { PageHeader, Section, Badge, EmptyState, LoadingSpinner } from '../components/ui';
-import { supabase, Database } from '../lib/supabase';
+import { db } from '../lib/db';
+import type { Database } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 
 type Source = Database['public']['Tables']['video_sources']['Row'];
@@ -13,7 +14,7 @@ export function SourcesPage() {
   const [form, setForm] = useState({ name: '', url: '', source_type: 'youtube_channel', category: 'gaming', auto_discover: true, discovery_frequency_hours: 6 });
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { user } = useAuth();
+  const { user, dataUserId } = useAuth();
 
   useEffect(() => {
     fetchSources();
@@ -21,7 +22,7 @@ export function SourcesPage() {
 
   async function fetchSources() {
     setIsLoading(true);
-    const { data } = await supabase.from('video_sources').select('*').order('created_at', { ascending: false });
+    const { data } = await db().from('video_sources').select('*').order('created_at', { ascending: false });
     setSources((data || []) as Source[]);
     setIsLoading(false);
   }
@@ -31,8 +32,8 @@ export function SourcesPage() {
     if (!form.name || !form.url) { setError('Name and URL are required.'); return; }
     setIsSaving(true);
     setError(null);
-    const { error: err } = await supabase.from('video_sources').insert({
-      owner_id: user!.id,
+    const { error: err } = await db().from('video_sources').insert({
+      owner_id: dataUserId ?? user!.id,
       name: form.name,
       url: form.url,
       source_type: form.source_type as Source['source_type'],
@@ -49,13 +50,13 @@ export function SourcesPage() {
   }
 
   async function toggleSource(id: string, isActive: boolean) {
-    await supabase.from('video_sources').update({ is_active: !isActive }).eq('id', id);
+    await db().from('video_sources').update({ is_active: !isActive }).eq('id', id);
     setSources(prev => prev.map(s => s.id === id ? { ...s, is_active: !isActive } : s));
   }
 
   async function deleteSource(id: string) {
     if (!confirm('Delete this source? Existing jobs will not be affected.')) return;
-    await supabase.from('video_sources').delete().eq('id', id);
+    await db().from('video_sources').delete().eq('id', id);
     setSources(prev => prev.filter(s => s.id !== id));
   }
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BarChart2, Eye, Heart, Share, AlertCircle } from 'lucide-react';
-import { PageHeader, StatCard, Section, LoadingSpinner, EmptyState } from '../components/ui';
 import { supabase } from '../lib/supabase';
+import { PageHeader, StatCard, Section, LoadingSpinner, EmptyState } from '../components/ui';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend

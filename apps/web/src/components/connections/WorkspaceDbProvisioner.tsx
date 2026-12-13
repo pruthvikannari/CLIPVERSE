@@ -1,17 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import {
   Database, CheckCircle, AlertCircle, Copy, ExternalLink,
-  RefreshCw, Sparkles, Shield, Play
+  RefreshCw, Sparkles, Shield, Play, Link2, Eye, EyeOff, Unlink
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { Badge } from '../ui';
+import { useAuth } from '../../contexts/AuthContext';
 import {
   WORKSPACE_TEMPLATE_SQL,
   SUPABASE_SQL_EDITOR_URL,
   workspaceTemplatePrefillUrl,
 } from '../../lib/workspaceTemplate';
+import {
+  generateWorkspacePassword,
+  linkWorkspace,
+  setWorkspaceDataPlaneEnabled,
+  unlinkWorkspace,
+  workspaceAuthEmail,
+} from '../../lib/workspace';
 
 export function WorkspaceDbProvisioner() {
+  const { user, workspaceConnected, workspaceUrl, workspaceDataPlane, refreshWorkspace } = useAuth();
   const [targetUrl, setTargetUrl] = useState('');
   const [targetAnonKey, setTargetAnonKey] = useState('');
   const [supabasePat, setSupabasePat] = useState('');
@@ -19,7 +28,11 @@ export function WorkspaceDbProvisioner() {
   const [isProvisioned, setIsProvisioned] = useState(false);
   const [anonPreview, setAnonPreview] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [busy, setBusy] = useState<'save' | 'provision' | 'verify' | null>(null);
+  const [busy, setBusy] = useState<'save' | 'provision' | 'verify' | 'link' | null>(null);
+  const [workspaceEmail, setWorkspaceEmail] = useState('');
+  const [workspacePassword, setWorkspacePassword] = useState('');
+  const [showWorkspacePassword, setShowWorkspacePassword] = useState(false);
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.functions
@@ -30,10 +43,20 @@ export function WorkspaceDbProvisioner() {
           setTargetUrl(data.targetSupabaseUrl || '');
           setAnonPreview(data.anonKeyPreview || null);
           setIsProvisioned(Boolean(data.isProvisioned));
+          setWorkspaceEmail(data.workspace?.email || '');
         }
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!workspaceEmail && user) {
+      setWorkspaceEmail(workspaceAuthEmail(user.id, user.email));
+    }
+    if (!workspacePassword) {
+      setWorkspacePassword(generateWorkspacePassword());
+    }
+  }, [user?.id]);
 
   async function handleSaveTargetDb(e: React.FormEvent) {
     e.preventDefault();
@@ -119,6 +142,64 @@ export function WorkspaceDbProvisioner() {
         text: 'Clipboard is blocked in this browser. Open the prefilled SQL Editor link instead.',
       });
     }
+  }
+
+  async function handleLinkWorkspace() {
+    setBusy('link');
+    setWorkspaceError(null);
+    setStatusMsg(null);
+    try {
+      const { data, error } = await supabase.functions.invoke('store-user-db', {
+        body: { action: 'get', includeSecrets: true },
+      });
+      if (error || !data?.anonKey) {
+        throw new Error('Save your workspace URL and anon key first.');
+      }
+
+      const result = await linkWorkspace({
+        url: data.targetSupabaseUrl || targetUrl,
+        anonKey: data.anonKey,
+        email: workspaceEmail,
+        password: workspacePassword,
+      });
+
+      // Keep the workspace credentials even when the project still requires
+      // email confirmation, so the next launch can retry silently.
+      if (result.code !== 'invalid_url' && result.code !== 'missing_credentials') {
+        await supabase.functions.invoke('store-user-db', {
+          body: {
+            action: 'link_workspace',
+            workspaceAuthEmail: workspaceEmail,
+            workspacePassword,
+            workspaceUserId: result.userId ?? '',
+          },
+        });
+      }
+
+      if (!result.ok) {
+        setWorkspaceError(result.message);
+        return;
+      }
+
+      refreshWorkspace();
+      setStatusMsg({ type: 'success', text: result.message });
+    } catch (err: unknown) {
+      setWorkspaceError(err instanceof Error ? err.message : 'Could not link this database.');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleUnlinkWorkspace() {
+    setWorkspaceDataPlaneEnabled(false);
+    await unlinkWorkspace();
+    refreshWorkspace();
+    setStatusMsg({ type: 'success', text: 'This device is no longer using the workspace database.' });
+  }
+
+  function handleDataPlaneToggle(next: boolean) {
+    setWorkspaceDataPlaneEnabled(next);
+    refreshWorkspace();
   }
 
   return (
@@ -226,6 +307,96 @@ export function WorkspaceDbProvisioner() {
               <RefreshCw size={13} className={busy === 'verify' ? 'animate-spin' : ''} />
               {busy === 'verify' ? 'Checking...' : 'Verify Tables'}
             </button>
+          </div>
+
+          {/* Step 3: point the app at this database */}
+          <div className="pt-3 border-t border-border-default space-y-2">
+            <p className="text-text-secondary text-xs font-semibold flex items-center gap-1.5">
+              <Link2 size={13} className="text-brand-purple-light" />
+              Step 3: Use this database in the app
+            </p>
+
+            {workspaceConnected ? (
+              <div className="space-y-2">
+                <div className="p-3 rounded-xl bg-status-success/10 border border-status-success/20">
+                  <p className="text-status-success text-xs font-medium flex items-center gap-1.5">
+                    <CheckCircle size={13} /> App linked to {workspaceUrl}
+                  </p>
+                </div>
+
+                <label className="flex items-start gap-2 p-3 rounded-xl bg-bg-elevated text-xs text-text-secondary">
+                  <input
+                    type="checkbox"
+                    checked={workspaceDataPlane}
+                    onChange={e => handleDataPlaneToggle(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    <span className="text-text-primary font-medium">Route app data to my database (experimental)</span>
+                    <br />
+                    Sources, clipping jobs and clips are then read and written in your project. Publishing rows, analytics
+                    and engine settings stay on CLIPVERSE&apos;s project, and the cloud worker still polls there — so new jobs
+                    created with this on will not be processed until worker support lands. Leave it off for normal use.
+                  </span>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={handleUnlinkWorkspace}
+                  className="btn-secondary py-2 px-3 text-xs w-full"
+                >
+                  <Unlink size={13} /> Disconnect this device
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <input
+                  type="email"
+                  value={workspaceEmail}
+                  onChange={e => setWorkspaceEmail(e.target.value)}
+                  placeholder="Workspace account email"
+                  className="input-field text-xs font-mono"
+                  autoCapitalize="none"
+                />
+                <div className="relative">
+                  <input
+                    type={showWorkspacePassword ? 'text' : 'password'}
+                    value={workspacePassword}
+                    onChange={e => setWorkspacePassword(e.target.value)}
+                    placeholder="Workspace password (min 8 characters)"
+                    className="input-field text-xs font-mono pr-10"
+                    autoCapitalize="none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowWorkspacePassword(v => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-text-muted"
+                    aria-label={showWorkspacePassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showWorkspacePassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                  </button>
+                </div>
+                <p className="text-text-muted text-[11px] leading-relaxed">
+                  CLIPVERSE creates this account inside your own Supabase project (or signs in if it already exists) and
+                  keeps the password encrypted in your CLIPVERSE account, so another phone connects after login.
+                  Requires &quot;Confirm email&quot; to be off in your project&apos;s Email provider settings.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleLinkWorkspace}
+                  disabled={busy === 'link'}
+                  className="btn-primary py-2 px-3 text-xs w-full"
+                >
+                  <Link2 size={13} /> {busy === 'link' ? 'Signing in to your database...' : 'Link this app to my database'}
+                </button>
+                {workspaceError && (
+                  <div className="p-2.5 rounded-lg bg-status-error/10 border border-status-error/20 text-status-error text-xs flex items-start gap-2">
+                    <AlertCircle size={13} className="shrink-0 mt-0.5" />
+                    <span>{workspaceError}</span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

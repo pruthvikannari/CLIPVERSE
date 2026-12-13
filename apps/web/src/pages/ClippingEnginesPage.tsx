@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Cpu, CheckCircle, AlertCircle, ExternalLink, ChevronDown, ChevronUp, Star, Shield } from 'lucide-react';
-import { PageHeader, Badge } from '../components/ui';
 import { supabase } from '../lib/supabase';
+import { PageHeader, Badge } from '../components/ui';
 import { useAuth } from '../contexts/AuthContext';
 
 interface EngineConfig {

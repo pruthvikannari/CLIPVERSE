@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Scissors, RefreshCw, CheckCircle, XCircle, Clock, ChevronRight, AlertCircle } from 'lucide-react';
 import { PageHeader, Section, Badge, EmptyState, LoadingSpinner } from '../components/ui';
-import { supabase, Database } from '../lib/supabase';
+import { db } from '../lib/db';
+import type { Database } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 
 type Job = Database['public']['Tables']['processing_jobs']['Row'];
@@ -15,7 +16,7 @@ function statusVariant(status: string): 'success' | 'info' | 'error' | 'warning'
 }
 
 export function ClippingJobsPage() {
-  const { user } = useAuth();
+  const { user, dataUserId } = useAuth();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filter, setFilter] = useState<string>('all');
@@ -26,37 +27,37 @@ export function ClippingJobsPage() {
 
     // Scope the subscription to this user. A global channel would receive every
     // tenant's job changes and waste the Free plan's 2M realtime messages.
-    const channel = supabase
-      .channel(`jobs_realtime_${user.id}`)
+    const channel = db()
+      .channel(`jobs_realtime_${dataUserId ?? user.id}`)
       .on(
         'postgres_changes',
         {
           event: '*',
           schema: 'public',
           table: 'processing_jobs',
-          filter: `owner_id=eq.${user.id}`,
+          filter: `owner_id=eq.${dataUserId ?? user.id}`,
         },
         fetchJobs
       )
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
-  }, [user?.id]);
+    return () => { db().removeChannel(channel); };
+  }, [user?.id, dataUserId]);
 
   async function fetchJobs() {
     setIsLoading(true);
-    const { data } = await supabase.from('processing_jobs').select('*').order('created_at', { ascending: false }).limit(50);
+    const { data } = await db().from('processing_jobs').select('*').order('created_at', { ascending: false }).limit(50);
     setJobs((data || []) as Job[]);
     setIsLoading(false);
   }
 
   async function retryJob(id: string) {
-    await supabase.from('processing_jobs').update({ status: 'pending', error_message: null, progress: 0 }).eq('id', id);
+    await db().from('processing_jobs').update({ status: 'pending', error_message: null, progress: 0 }).eq('id', id);
     fetchJobs();
   }
 
   async function cancelJob(id: string) {
-    await supabase.from('processing_jobs').update({ status: 'cancelled' }).eq('id', id);
+    await db().from('processing_jobs').update({ status: 'cancelled' }).eq('id', id);
     fetchJobs();
   }
 

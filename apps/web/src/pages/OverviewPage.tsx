@@ -4,6 +4,7 @@ import {
   CheckCircle, AlertCircle, RefreshCw, ChevronRight,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { db } from '../lib/db';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { StatCard, Badge, Section, LoadingSpinner } from '../components/ui';
@@ -70,10 +71,10 @@ export function OverviewPage() {
       try {
         const [jobsRes, clipsCountRes, publishedCountRes, recentClipsRes, recentPubsRes, workerRes, discoveredRes, enginesRes] =
           await Promise.all([
-            supabase.from('processing_jobs').select('id, source_title, status, clips_generated, created_at').order('created_at', { ascending: false }).limit(20),
-            supabase.from('clips').select('id', { count: 'exact', head: true }),
+            db().from('processing_jobs').select('id, source_title, status, clips_generated, created_at').order('created_at', { ascending: false }).limit(20),
+            db().from('clips').select('id', { count: 'exact', head: true }),
             supabase.from('publishing_jobs').select('id', { count: 'exact', head: true }).eq('status', 'published'),
-            supabase.from('clips').select('created_at').gte('created_at', sevenDaysAgo),
+            db().from('clips').select('created_at').gte('created_at', sevenDaysAgo),
             supabase.from('publishing_jobs').select('published_at').eq('status', 'published').gte('published_at', sevenDaysAgo),
             supabase.from('worker_heartbeats').select('last_seen_at').order('last_seen_at', { ascending: false }).limit(1),
             supabase.from('discovered_videos').select('id', { count: 'exact', head: true }),

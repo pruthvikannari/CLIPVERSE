@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Search, Gamepad2, Twitch, Youtube, Plus, AlertCircle, RefreshCw } from 'lucide-react';
 import { PageHeader, Section, Badge, EmptyState } from '../components/ui';
-import { supabase } from '../lib/supabase';
+import { db } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 
 interface DiscoveredVideo {
@@ -23,7 +23,7 @@ export function DiscoverPage() {
   const [isSearching, setIsSearching] = useState(false);
   const [results, setResults] = useState<DiscoveredVideo[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const { user } = useAuth();
+  const { user, dataUserId } = useAuth();
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -33,8 +33,8 @@ export function DiscoverPage() {
 
     // Discovery is handled by the backend worker. This triggers a discovery job.
     try {
-      const { error: jobError } = await supabase.from('processing_jobs').insert({
-        owner_id: user!.id,
+      const { error: jobError } = await db().from('processing_jobs').insert({
+        owner_id: dataUserId ?? user!.id,
         source_video_url: query.trim(),
         source_title: `Discovery: ${query.trim()}`,
         engine: 'auto',

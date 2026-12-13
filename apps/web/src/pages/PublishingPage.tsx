@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Send, CheckCircle, XCircle, Clock, RefreshCw, Calendar } from 'lucide-react';
 import { PageHeader, Badge, EmptyState, LoadingSpinner } from '../components/ui';
-import { supabase, Database } from '../lib/supabase';
+import { supabase, type Database } from '../lib/supabase';
 
 type PubJob = Database['public']['Tables']['publishing_jobs']['Row'];
 
