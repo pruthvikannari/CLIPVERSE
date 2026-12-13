@@ -10,6 +10,14 @@ on:
         description: 'Space-separated function folder names (blank = all)'
         required: false
         default: ''
+  # `workflow_dispatch` only appears in the Actions UI once this file is on the
+  # default branch, so function changes on a feature branch deploy through this
+  # push trigger instead. Editing the workflow itself also triggers a deploy.
+  push:
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
+      - '.github/workflows/supabase-functions-deploy.yml'
 
 permissions:
   contents: read
@@ -41,6 +49,21 @@ jobs:
           echo "functions=$requested" >> "$GITHUB_OUTPUT"
           echo "Deploying: $requested"
 
+      # Secrets are managed in the Supabase dashboard, not here. This step only
+      # lists their names (the CLI prints digests, never values) so a missing
+      # ENCRYPTION_KEY fails loudly instead of surfacing later as a 500.
+      - name: Verify required function secrets
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          names="$(supabase secrets list --project-ref "$PROJECT_REF")"
+          echo "$names"
+          if ! printf '%s\n' "$names" | grep -q 'ENCRYPTION_KEY'; then
+            echo "::error::ENCRYPTION_KEY is missing from Edge Function secrets. Add it under Supabase → Project Settings → Edge Functions → Secrets (32+ random characters)."
+            exit 1
+          fi
+
       - name: Deploy functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -56,7 +79,3 @@ jobs:
             echo "::endgroup::"
           done
 
-      - name: Remind about secrets
-        run: |
-          echo "Edge Function secrets are NOT set by this workflow."
-          echo "Ensure ENCRYPTION_KEY exists under Supabase → Edge Functions → Secrets."
