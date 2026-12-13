@@ -39,6 +39,17 @@ verify_jwt = true
 [functions.oauth-connect]
 verify_jwt = true
 
+# Phase 15 — central auth, encrypted workspace credentials, provisioning and
+# authentication-email rate limiting. All callers must present a project JWT.
+[functions.store-user-db]
+verify_jwt = true
+
+[functions.provision-user-db]
+verify_jwt = true
+
+[functions.auth-email-guard]
+verify_jwt = true
+
 # ------------------------------------------------------------------------------
 # Social sign-in (optional)
 # ------------------------------------------------------------------------------
