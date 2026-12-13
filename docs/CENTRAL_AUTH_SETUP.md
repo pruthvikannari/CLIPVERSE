@@ -128,8 +128,17 @@ Then **Actions → "Build Android Debug APK" → Run workflow**, and download
      - **Open Template in SQL Editor** — the prefilled link opens the Supabase SQL Editor
        containing the whole template; press **Run**. `Copy Template SQL` does the same manually.
    - Press **Verify Tables** to confirm every required table responds.
-4. On another phone, only step 1 is needed: the saved URL and anon-key preview are fetched
-   from the central vault after login — the user never re-types credentials.
+   - **Link the app**: the workspace password is pre-generated; press **Link this app to my database**.
+     CLIPVERSE creates that account inside the user's project (or signs in if it exists) and keeps the
+     password encrypted in the central vault, so every later sign-in works without typing anything.
+     The project must have **Confirm email** switched off in *Authentication → Providers → Email*;
+     otherwise the panel explains exactly what to change and retries on the next launch.
+4. On another phone, only step 1 is needed: the saved URL and workspace account are restored from the
+   central vault after login — the user never re-types credentials.
+5. Optional **experimental** switch **Route app data to my database** moves sources, jobs and clips to
+   the user's project. Publishing rows, analytics and engine settings stay on CLIPVERSE's project, and
+   the cloud worker still polls there, so the switch is off by default until the worker supports
+   per-user databases (Phase 16).
 
 ---
 
@@ -147,10 +156,16 @@ Then **Actions → "Build Android Debug APK" → Run workflow**, and download
 
 ## Known limitation (next phase)
 
-Central login, the encrypted credential vault, template provisioning, and cross-device
-credential restore are implemented. The app's data queries still use the project compiled into
-the APK (`VITE_SUPABASE_URL`); routing those queries to each user's own project — including how
-their project trusts a central login — is tracked as Phase 16 in `docs/ROADMAP.md`.
+Central login, the encrypted credential vault, template provisioning and cross-device restore are
+implemented, and the app can now sign into the user's own project (`0008`, `apps/web/src/lib/workspace.ts`).
+Two pieces of the data plane are still incomplete:
+
+1. **Worker**: the 24/7 worker polls CLIPVERSE's project only, so jobs created in a user's project are
+   not processed yet. The experimental "Route app data to my database" switch therefore defaults to off.
+2. **Publishing/analytics**: `social_accounts`, `publishing_jobs`, `clip_analytics` and engine settings
+   stay on the central project until OAuth publishing runs against per-user databases.
+
+Both are tracked under Phase 16 in `docs/ROADMAP.md`.
 
 ---
 

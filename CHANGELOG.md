@@ -9,7 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+_No unreleased changes._
+
+---
+
+## [0.2.0] - 2026-12-13
+
 ### Added
+- **Workspace database linking (Phase 16 groundwork)**: `0008_workspace_account_link.sql` adds `workspace_auth_email`, `workspace_password_encrypted`, `workspace_user_id` and `workspace_linked_at` to the vault. `store-user-db` gained a `link_workspace` action and returns workspace secrets only to the owning user. `apps/web/src/lib/workspace.ts` creates or signs into an account inside the user's own Supabase project, keeps the session under its own storage key, and `AuthContext` restores it silently after the central login.
+- **Data-plane switch**: `apps/web/src/lib/db.ts` (`db()`) routes sources, clipping jobs and clips to the linked workspace project; publishing rows, analytics, engine settings, notifications and admin reports stay on the central project. The Connections screen exposes it as an **experimental**, default-off toggle that states the worker limitation.
+- **Version**: `0.2.0` — APKs now publish as `CLIPVERSE-debug-v0.2.0.apk`, so a new build is distinguishable from the previous asset.
 - **Central Auth + Credential Vault (Phase 15)**: Users can now log into CLIPVERSE immediately via Central Supabase (no setup screen blocking), then add and encrypt their own Target Supabase URL + Anon Key in the Connections screen.
 - **Zero-CLI Database Provisioning**: `supabase/functions/store-user-db` encrypts and stores user DB credentials (AES-256-GCM). `supabase/functions/provision-user-db` auto-creates all required CLIPVERSE tables, columns, triggers, RLS policies, and seed rows in the user's target Supabase project via the Management API (one-time PAT, never stored). The `verify` action of the same function checks table readiness.
 - **User Workspace Template**: `supabase/templates/user_workspace_template.sql` — a single idempotent SQL file combining migrations 0001–0006, pasteable into Supabase SQL Editor or auto-applied via one-tap provisioning.

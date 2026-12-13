@@ -144,7 +144,9 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 - [x] Setup Assistant: APK-build topic removed; "Create database from template" topic with the prefilled template link
 
 ### 7. Phase 16 — Workspace data plane & multi-device sync (Planned)
-- [ ] **Workspace data plane**: run workspace queries against the user's own project. Needs an auth strategy the user's project can verify (central-issued asymmetric JWT + JWKS, or workspace sign-in) so the template's `auth.uid()` RLS policies work; until then the app uses the project compiled into the APK.
+- [x] **Workspace sign-in**: create/sign into an account inside the user's own project; password stored AES-256-GCM encrypted (`0008`, `lib/workspace.ts`)
+- [x] **Data-plane switch**: `db()` routes sources, clipping jobs and clips to the workspace project (experimental, off by default)
+- [ ] **Worker + publishing on per-user databases**: worker signs in with the linked workspace account (never a stored service key), publishes/analytics move over, then the switch becomes the default
 - [ ] **QR code transfer**: Export connection config (Supabase URL + anon key) as QR from Settings → Account; scan on new device to auto-fill Setup
 - [ ] **Encrypted backup file**: Export `clipverse-config.json` (AES-256-GCM encrypted with user passphrase) containing provider + Supabase credentials; import on new device
 - [ ] **Security**: No central registry; credentials never leave user control; local-only encryption; passphrase never stored

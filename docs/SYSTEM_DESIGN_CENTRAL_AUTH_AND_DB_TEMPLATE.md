@@ -77,6 +77,7 @@ To create the required tables, columns, and initial rows in the user's untouched
   - `is_provisioned` (BOOLEAN)
   - `last_verified_at` (TIMESTAMPTZ)
   - `last_error` (TEXT)
+  - `workspace_auth_email`, `workspace_password_encrypted`, `workspace_user_id`, `workspace_linked_at` (0008)
   - `created_at`, `updated_at`
 
 ### 4.2 User Workspace Template (`supabase/templates/user_workspace_template.sql`)
@@ -94,7 +95,9 @@ A single, self-contained, idempotent SQL file combining `0001`–`0006` with onl
 | `provision-user-db` (`auto_provision` via transient PAT, `verify`) | Done |
 | Single-file template + prefilled SQL Editor link + copy button | Done |
 | Cross-device restore of URL/key | Done (vault row is fetched on login) |
-| Running all workspace queries against the user's own project | **Pending — Phase 16** (needs a workspace auth strategy so RLS in the user's project can identify the central user) |
+| Workspace sign-in (`0008`, `lib/workspace.ts`): app creates/signs into an account in the user's project, password encrypted in the vault | Done |
+| Data-plane switch (`lib/db.ts`): sources/jobs/clips read+write in the user's project | Done, **experimental and off by default** |
+| Worker + publishing against per-user databases | **Pending — Phase 16** |
 
 ---
 
