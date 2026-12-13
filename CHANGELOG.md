@@ -13,6 +13,20 @@ _No unreleased changes._
 
 ---
 
+## [0.2.2] - 2026-12-13
+
+### Fixed
+- **App no longer crashes right after signing in**: `initCapacitorPlugins()` called `PushNotifications.register()` once a user id existed. In an APK built without `google-services.json`, that call reaches `FirebaseMessaging.getInstance()`, which throws `IllegalStateException: Default FirebaseApp is not initialized`; Capacitor rethrows plugin exceptions as an uncaught `RuntimeException`, so the Android process was killed on the first screen after login. Push registration is now behind `VITE_PUSH_ENABLED` (default `false`, set in the Android workflow), and the helper explains how to turn it on once Firebase is configured.
+
+### Added
+- **Live password strength meter** on the Create account screen: a four-segment gauge labels the password **Weak / Medium / Strong** as you type and a checklist shows which rules are still missing (8+ characters, lowercase, uppercase, number, symbol). Sign-up is blocked with a plain-language message listing the remaining rules, so the server never rejects the password after the fact.
+
+### Changed
+- **Sign-up copy**: the heading subtitle is now "Free to start — no card required." and the note under the form no longer mentions enabling Supabase providers. It reads "Free to start. Sign up with email, Google or GitHub, or try a guest account — switch whenever you like."
+- **Version**: `0.2.2` — APK asset `CLIPVERSE-debug-v0.2.2.apk`.
+
+---
+
 ## [0.2.1] - 2026-12-13
 
 ### Fixed

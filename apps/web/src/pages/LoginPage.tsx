@@ -4,6 +4,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { Logo } from '../components/brand/Logo';
 import { supabase, getSupabaseConfig } from '../lib/supabase';
 import { NATIVE_AUTH_URL } from '../lib/oauth';
+import { evaluatePassword } from '../lib/passwordStrength';
+import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
 
 type Mode = 'signin' | 'signup' | 'forgot-password' | 'reset-password';
 type PendingProvider = 'google' | 'github' | 'guest' | null;
@@ -271,9 +273,16 @@ export function LoginPage() {
       setError('Please enter your email and password.');
       return;
     }
-    if (mode === 'signup' && password.length < 8) {
-      setError('Choose a password with at least 8 characters.');
-      return;
+    if (mode === 'signup') {
+      const strength = evaluatePassword(password);
+      if (password.length < 8) {
+        setError('Choose a password with at least 8 characters.');
+        return;
+      }
+      if (!strength.isStrong) {
+        setError(`Your password still needs ${strength.missingText.join(', ')}.`);
+        return;
+      }
     }
 
     setIsLoading(true);
@@ -371,7 +380,7 @@ export function LoginPage() {
         <p className="text-text-secondary text-[15px] leading-relaxed mt-2 mb-7">
           {isSignIn
             ? 'Your autonomous clipping workspace.'
-            : 'Free Creator account — start clipping in minutes.'}
+            : 'Free to start — no card required.'}
         </p>
 
         {combinedError && (
@@ -518,9 +527,7 @@ export function LoginPage() {
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
-            {!isSignIn && (
-              <p className="text-text-muted text-xs mt-2 ml-1">At least 8 characters.</p>
-            )}
+            {!isSignIn && <PasswordStrengthMeter password={password} />}
           </div>
 
           <button
@@ -597,8 +604,8 @@ export function LoginPage() {
           )}
 
           <p className="text-text-muted text-xs mt-1">
-            Accounts are free. Google, GitHub and guest sign-in work as soon as the
-            providers are enabled in your Supabase project.
+            Free to start. Sign up with email, Google or GitHub, or try a guest
+            account — switch whenever you like.
           </p>
         </div>
       </div>
