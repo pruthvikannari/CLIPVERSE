@@ -45,21 +45,31 @@ service role in Edge Functions).
 > Alternative without Actions: Supabase **SQL Editor** → paste each file in
 > `supabase/migrations/` in numeric order → **Run**. Files are idempotent.
 
-### 1.3 Create the Edge Function secret
+### 1.3 The Edge Function secret (`ENCRYPTION_KEY`)
+
+`ENCRYPTION_KEY` encrypts every saved anon key and workspace password (AES-256-GCM).
+**Never change it after users save credentials** — a new value makes existing rows
+undecryptable.
+
+The deploy workflow creates it for you: if the project has no `ENCRYPTION_KEY`, it generates
+48 random characters and stores them in the project's Edge Function secrets. The value is never
+written to the repository or to the workflow log. If you prefer to own the value, add it before
+deploying:
 
 **Supabase → Project Settings → Edge Functions → Secrets → Add new secret**
 
 | Name | Value |
 | --- | --- |
-| `ENCRYPTION_KEY` | 32+ random characters. **Never change it after users save credentials** — it decrypts every stored anon key. |
+| `ENCRYPTION_KEY` | 32+ random characters |
 
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are injected by Supabase automatically; do not
 add them yourself.
 
 ### 1.4 Deploy the Edge Functions (no terminal)
 
-**Actions → "Deploy Supabase Edge Functions" → Run workflow** (leave the input blank to deploy
-every function).
+The functions deploy automatically on every push that touches `supabase/functions/` or
+`supabase/config.toml`. To deploy on demand: **Actions → "Deploy Supabase Edge Functions" → Run
+workflow** (leave the input blank to deploy every function).
 
 Functions used by this system:
 
@@ -175,7 +185,7 @@ Both are tracked under Phase 16 in `docs/ROADMAP.md`.
 | --- | --- |
 | "provider is not enabled" | Enable Google/GitHub under Authentication → Sign In / Providers |
 | "redirect_uri_mismatch" / no return to app | Add `clipverse://auth-callback` and the web origin under URL Configuration |
-| "Server ENCRYPTION_KEY is not configured" | Add `ENCRYPTION_KEY` to Edge Function secrets, redeploy |
+| "Server ENCRYPTION_KEY is not configured" | Run **Deploy Supabase Edge Functions** — it generates and stores the key when missing, then redeploys |
 | "Save your target Supabase URL and Anon Key first" | Credentials missing — save them before provisioning |
 | Management API error 401 | The PAT is wrong/expired; generate a new `sbp_` token |
 | "Missing tables in target database: …" | Template not run yet — use the prefilled SQL link or one-tap install |
