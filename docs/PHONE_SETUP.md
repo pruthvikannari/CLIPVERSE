@@ -38,13 +38,16 @@ Because Android phones do not have enough disk/RAM for Android Studio + Gradle b
 2. In GitHub **Settings → Secrets and variables → Actions**, add:
    - `SUPABASE_URL` (optional at build time — can also be entered directly inside the app's Setup screen)
    - `SUPABASE_ANON_KEY` (optional at build time)
+   - Debug APK signing (so builds can update each other in place): `ANDROID_DEBUG_KEYSTORE_BASE64` (base64 of a `.keystore`/`.jks`), `ANDROID_DEBUG_KEY_ALIAS`, `ANDROID_DEBUG_KEY_PASSWORD`, `ANDROID_DEBUG_STORE_PASSWORD`
    - For signed **Release APKs** only:
      - `ANDROID_KEYSTORE_BASE64`
      - `ANDROID_KEY_ALIAS`
      - `ANDROID_KEY_PASSWORD`
      - `ANDROID_STORE_PASSWORD`
 3. Open the **Actions** tab on GitHub → run **Build Android Debug APK**.
-4. Once green, open **Releases** (or the workflow Artifact) on GitHub from your phone browser and download `CLIPVERSE-debug-v<version>.apk` to install!
+4. Once green, open **Releases → debug-latest** on GitHub from your phone browser and tap `CLIPVERSE-debug-v<version>.apk`.
+
+> **"App not installed"?** Android only updates an app when the new APK is signed with the same key and has a higher `versionCode`. The workflow logs the APK certificate (`apksigner verify --print-certs`) and the release notes list the APK's SHA-256. Download the `.apk` asset directly — do not install it from inside the workflow-artifact ZIP, because the package installer cannot read a file that only exists inside an unzipped archive. If the phone still holds a build signed with an older key, uninstall CLIPVERSE once and install again; after that, updates work in place. Also allow **Install unknown apps** for your browser or file manager.
 
 ---
 
