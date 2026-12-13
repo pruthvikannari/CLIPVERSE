@@ -148,7 +148,7 @@
      --------------------------------------------------------------------- */
   .btn-primary {
     @apply bg-brand-accent hover:bg-brand-accent-soft active:bg-brand-accent-strong
-           text-[#0A0B05] font-semibold py-3.5 px-6 rounded-pill
+           text-ink font-semibold py-3.5 px-6 rounded-pill
            transition-all duration-200 select-none
            flex items-center justify-center gap-2
            shadow-brand active:scale-[0.985];
@@ -239,4 +239,38 @@
   .hairline {
     @apply border-b border-border-subtle;
   }
+
+  /* ---------------------------------------------------------------------
+     Loading skeletons
+     Layout-shaped placeholders that fade in and out with a soft lime sweep
+     instead of a spinner. `prefers-reduced-motion` freezes them globally.
+     --------------------------------------------------------------------- */
+  .skeleton {
+    @apply relative overflow-hidden bg-bg-elevated;
+    animation: skeleton-fade 2s ease-in-out infinite;
+  }
+
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      rgba(198, 246, 60, 0.10) 50%,
+      transparent 80%
+    );
+    transform: translateX(-100%);
+    animation: skeleton-sweep 2s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-fade {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@keyframes skeleton-sweep {
+  0% { transform: translateX(-100%); }
+  60%, 100% { transform: translateX(100%); }
 }

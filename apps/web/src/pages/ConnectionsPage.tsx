@@ -3,7 +3,7 @@ import {
   Link2, Sparkles, CheckCircle, XCircle, AlertCircle, Eye, EyeOff,
   Trash2, RefreshCw, ExternalLink, Shield, Database, Brain, Cpu, Share2, X, HelpCircle
 } from 'lucide-react';
-import { PageHeader, Section, Badge } from '../components/ui';
+import { PageHeader, Section, Badge, LoadingRegion, Skeleton } from '../components/ui';
 import { WorkspaceDbProvisioner } from '../components/connections/WorkspaceDbProvisioner';
 import { supabase, getSupabaseConfig } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -358,9 +358,14 @@ export function ConnectionsPage() {
   const [statuses, setStatuses] = useState<Record<string, { connected: boolean; masked?: string; error?: string | null; testing?: boolean; saving?: boolean }>>({});
   const [activeGuide, setActiveGuide] = useState<ConnectionField | null>(null);
   const [bannerMessage, setBannerMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    loadInitialState();
+    let cancelled = false;
+    loadInitialState().finally(() => {
+      if (!cancelled) setIsLoading(false);
+    });
+    return () => { cancelled = true; };
   }, []);
 
   async function loadInitialState() {
@@ -567,7 +572,34 @@ export function ConnectionsPage() {
       <WorkspaceDbProvisioner />
 
       {/* Render Categories */}
-      {(Object.keys(CATEGORY_META) as Array<keyof typeof CATEGORY_META>).map(categoryKey => {
+      {isLoading ? (
+        <LoadingRegion label="Loading connection status">
+          <div className="space-y-6">
+            {[0, 1, 2, 3].map(group => (
+              <div key={group}>
+                <Skeleton rounding="full" className="h-3 w-40 mb-3" />
+                <div className="space-y-3">
+                  {[0, 1].map(field => (
+                    <div key={field} className="card p-4">
+                      <div className="flex items-center justify-between gap-2 mb-3">
+                        <Skeleton rounding="full" className="h-3 w-1/3" />
+                        <Skeleton rounding="full" className="h-5 w-24" />
+                      </div>
+                      <Skeleton className="h-10 w-full mb-3" />
+                      <div className="flex gap-2">
+                        <Skeleton rounding="full" className="h-8 w-16" />
+                        <Skeleton rounding="full" className="h-8 w-28" />
+                        <Skeleton rounding="full" className="h-8 w-20" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </LoadingRegion>
+      ) : (
+        (Object.keys(CATEGORY_META) as Array<keyof typeof CATEGORY_META>).map(categoryKey => {
         const meta = CATEGORY_META[categoryKey];
         const fields = CONNECTION_FIELDS.filter(f => f.category === categoryKey);
 
@@ -691,7 +723,8 @@ export function ConnectionsPage() {
             </div>
           </Section>
         );
-      })}
+        })
+      )}
 
       {/* AI Setup Assistant Modal */}
       {activeGuide && (

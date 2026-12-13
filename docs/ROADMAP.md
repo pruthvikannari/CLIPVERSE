@@ -32,7 +32,8 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 | Phase 13 | Google/GitHub/guest accounts, per-account credentials, in-app update checker | Implemented — 0004, OAuth deep link, account panel, `debug-latest` release check |
 | Phase 14 | Independent CLIPVERSE gameplay engine and post-publish scoring | Implemented in code — 0005, gaming mode, public URL ingestion, analytics sync; live migration/provider verification pending |
 | Phase 15 | Auth hardening + Central Auth & DB Credential Vault + Zero-CLI DB Template | Implemented — provider errors, email redirects, error boundary, forgot password, resend, rate limits; central auth, encrypted credential vault, auto-provision Edge Functions, workspace template SQL |
-| Phase 16 | Workspace data plane (run queries against each user's own project) + multi-device sync: QR transfer and encrypted backup import/export | **Not Yet Implemented** — planned |
+| Phase 16 | Workspace data plane (run queries against each user's own project) + multi-device sync: QR transfer and encrypted backup import/export | **Partially implemented** — data-plane switch done, worker/QR/backup pending |
+| Phase 17 | Design-system consistency + skeleton loading states | Implemented — shared primitives, all data screens converted |
 
 ---
 
@@ -156,3 +157,15 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 - [ ] **Security**: No central registry; credentials never leave user control; local-only encryption; passphrase never stored
 - [ ] **UX**: Settings → Account → "Transfer to another device" → shows QR + offers encrypted file download
 - [ ] **Compatibility**: Works with Google, GitHub, email, and guest (guest: warn non-recoverable)
+### 8. Phase 17 — Design-system consistency & skeleton loading states (Completed)
+- [x] Shared skeleton primitives: `components/ui/Skeleton.tsx` (`Skeleton`, `SkeletonText`, `SkeletonStatCard`, `SkeletonStatGrid`, `SkeletonList`, `SkeletonToggleRows`, `SkeletonChart`, `SkeletonCard`, `LoadingRegion`) with a fade/glow `.skeleton` animation in `index.css`; reduced motion freezes it and `LoadingRegion` announces `aria-busy`
+- [x] Overview: stat cards, system status rows, chart and recent jobs paint as skeletons instead of a centred spinner
+- [x] Jobs, Clips, Publishing, Sources, Social Accounts, Analytics, Notifications, Users, Engines and AI Intelligence: layout-shaped skeletons replace every page-level spinner; background refreshes no longer re-flash (Jobs, Clips)
+- [x] Connections: field cards, status badges and action rows show skeletons until vault statuses load, so nothing flashes "Disconnected"
+- [x] Settings: notification and automation toggles show skeleton rows until `user_settings` resolves
+- [x] Notifications: `NotificationContext` exposes `isLoading`, so the empty state no longer appears before the first fetch
+- [x] App boot: shell-shaped skeleton (header, hero, stats, chart, list, tab bar) replaces the pulsing "CV" spinner
+- [x] AI Intelligence: removed the fabricated recommendations/statuses; the page now reports real clip counts, hook-score average, caption coverage, vault key status and insight readiness, and links to Connections instead of "Settings → Connections"
+- [x] Social Accounts: OAuth warning only appears on a real failure; the info panel otherwise explains the consent flow; platform colours/labels come from one `lib/platforms.ts` map shared with Publishing
+- [x] Design tokens: `ink` colour for lime-on-dark text, chart palette/tooltips centralised in `lib/chartTheme.ts` (no hardcoded hex in Overview/Analytics), raw Tailwind palette classes removed, 10px labels raised to 11px
+- [x] Assistant launcher: raised above the mobile tab bar (`bottom: 5.25rem + safe-area`) instead of covering it

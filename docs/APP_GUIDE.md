@@ -11,7 +11,7 @@ returns these steps.
 ```
 Discover / Sources ──▶ Clipping Jobs ──▶ Clips Library ──▶ Publishing ──▶ Analytics
         │                    ▲
-        └──── auto-discover ┘   AI Intelligence (recommendations) reads the history
+        └──── auto-discover ┘   AI Intelligence reads the same history to show signal + readiness
 ```
 
 1. **A source is queued** — a one-off URL from Discover, or a channel saved in Sources.
@@ -20,7 +20,7 @@ Discover / Sources ──▶ Clipping Jobs ──▶ Clips Library ──▶ Pub
 3. **Clipping Jobs** shows the live queue.
 4. **Clips Library** holds the finished clips and their performance score.
 5. **Publishing** sends a clip to YouTube Shorts / TikTok / Instagram Reels / Facebook Reels.
-6. **Analytics** reads platform metrics back and **AI Intelligence** recommends improvements.
+6. **Analytics** reads platform metrics back; **AI Intelligence** shows what the pipeline knows about your clips and what it still needs.
 
 The app only queues work; the **worker** does the heavy lifting. If jobs stay `pending`, the worker
 is not running — see [PHONE_SETUP.md](PHONE_SETUP.md#3-deploy-the-247-cloud-worker-servicesworker).
@@ -39,7 +39,7 @@ is not running — see [PHONE_SETUP.md](PHONE_SETUP.md#3-deploy-the-247-cloud-wo
 | **Publishing** | Publishing jobs by status and platform, retry failed uploads | Connected social account |
 | **Social Accounts** | Connect YouTube Shorts, TikTok, Instagram Reels, Facebook Reels | OAuth app credentials |
 | **Analytics** | Views, engagement, per-platform breakdown | At least one published clip |
-| **AI Intelligence** | Performance recommendations + connected AI providers | Published history |
+| **AI Intelligence** | Clip counts, hook-score average, caption coverage, provider key status and insight readiness | 10+ clips with performance data for recommendations |
 | **Clipping Engines** | Primary/fallback engine, quotas, usage, on/off | Admin to change |
 | **Notifications** | In-app alerts (clip ready, published, viral, failed, daily summary) | Settings toggles |
 | **Connections** | Workspace DB, AI keys, engine keys, social OAuth credentials | Admin to save vault keys |

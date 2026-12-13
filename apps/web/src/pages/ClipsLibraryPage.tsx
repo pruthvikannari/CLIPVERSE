@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Film, Send, Download, Star, Clock, X, AlertCircle, BarChart2 } from 'lucide-react';
-import { PageHeader, Badge, EmptyState, LoadingSpinner } from '../components/ui';
+import {
+  PageHeader, Badge, EmptyState, LoadingRegion, SkeletonList,
+} from '../components/ui';
 import { db } from '../lib/db';
 import { supabase, Database } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -13,6 +15,8 @@ export function ClipsLibraryPage() {
   const [clips, setClips] = useState<Clip[]>([]);
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // Refreshes after publishing must not flash the skeleton.
+  const hasLoadedRef = useRef(false);
   const [filter, setFilter] = useState('all');
   const [publishingClip, setPublishingClip] = useState<Clip | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState('');
@@ -25,7 +29,7 @@ export function ClipsLibraryPage() {
   }, []);
 
   async function fetchData() {
-    setIsLoading(true);
+    if (!hasLoadedRef.current) setIsLoading(true);
     const [clipsRes, accountsRes] = await Promise.all([
       db().from('clips').select('*').order('created_at', { ascending: false }).limit(50),
       supabase.from('social_accounts').select('*').eq('is_active', true),
@@ -34,6 +38,7 @@ export function ClipsLibraryPage() {
     const activeAccounts = (accountsRes.data || []) as SocialAccount[];
     setAccounts(activeAccounts);
     if (activeAccounts.length > 0) setSelectedAccountId(activeAccounts[0].id);
+    hasLoadedRef.current = true;
     setIsLoading(false);
   }
 
@@ -110,7 +115,9 @@ export function ClipsLibraryPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-16"><LoadingSpinner size="lg" /></div>
+        <LoadingRegion label="Loading clips">
+          <SkeletonList rows={4} media="thumb" lines={2} actions />
+        </LoadingRegion>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Film size={24} className="text-text-muted" />}
@@ -118,7 +125,7 @@ export function ClipsLibraryPage() {
           description="Clips will appear here once a processing job completes."
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3 animate-fade-in">
           {filtered.map(clip => (
             <div key={clip.id} className="card p-4">
               <div className="flex items-start gap-3">

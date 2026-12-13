@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Radio, Trash2, Power, Youtube, AlertCircle, CheckCircle } from 'lucide-react';
-import { PageHeader, Section, Badge, EmptyState, LoadingSpinner } from '../components/ui';
+import {
+  PageHeader, Section, Badge, EmptyState, LoadingRegion, SkeletonList,
+} from '../components/ui';
 import { db } from '../lib/db';
 import type { Database } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -123,7 +125,9 @@ export function SourcesPage() {
 
       {/* Sources List */}
       {isLoading ? (
-        <div className="flex justify-center py-16"><LoadingSpinner size="lg" /></div>
+        <LoadingRegion label="Loading video sources">
+          <SkeletonList rows={3} media="icon" lines={2} actions />
+        </LoadingRegion>
       ) : sources.length === 0 ? (
         <EmptyState
           icon={<Radio size={24} className="text-text-muted" />}
@@ -132,12 +136,12 @@ export function SourcesPage() {
           action={<button onClick={() => setShowAdd(true)} className="btn-primary">Add Source</button>}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3 animate-fade-in">
           {sources.map(source => (
             <div key={source.id} className="card p-4">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-bg-elevated flex items-center justify-center shrink-0 mt-0.5">
-                  <Youtube size={18} className="text-red-400" />
+                  <Youtube size={18} className="text-status-error" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">

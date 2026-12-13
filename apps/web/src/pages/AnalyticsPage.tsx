@@ -1,7 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { BarChart2, Eye, Heart, Share, AlertCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { PageHeader, StatCard, Section, LoadingSpinner, EmptyState } from '../components/ui';
+import {
+  PageHeader, StatCard, Section, EmptyState, LoadingRegion,
+  Skeleton, SkeletonStatGrid, SkeletonChart,
+} from '../components/ui';
+import {
+  CHART_AXIS, CHART_LEGEND_STYLE, CHART_PALETTE, CHART_SERIES,
+  CHART_TOOLTIP_LABEL_STYLE, CHART_TOOLTIP_STYLE,
+} from '../lib/chartTheme';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend
@@ -27,7 +34,6 @@ const PLATFORM_LABELS: Record<string, string> = {
   facebook_reels: 'FB Reels',
 };
 
-const COLORS = ['#C6F63C', '#5B8DEF', '#06B6D4', '#EC4899'];
 
 export function AnalyticsPage() {
   const [isLoading, setIsLoading] = useState(true);
@@ -118,7 +124,7 @@ export function AnalyticsPage() {
   const pieData = platformStats.filter(p => p.clips > 0).map((p, idx) => ({
     name: p.name,
     value: p.clips,
-    color: COLORS[idx % COLORS.length],
+    color: CHART_PALETTE[idx % CHART_PALETTE.length],
   }));
 
   return (
@@ -126,9 +132,35 @@ export function AnalyticsPage() {
       <PageHeader title="Analytics" subtitle="Real performance data synced from connected platforms" />
 
       {isLoading ? (
-        <div className="flex justify-center py-16"><LoadingSpinner size="lg" /></div>
+        <LoadingRegion label="Loading analytics">
+          <SkeletonStatGrid count={4} />
+          <div className="mt-6 space-y-6">
+            <div>
+              <Skeleton rounding="full" className="h-3 w-44 mb-3" />
+              <SkeletonChart height={180} />
+            </div>
+            <div>
+              <Skeleton rounding="full" className="h-3 w-32 mb-3" />
+              <div className="card p-4 space-y-4">
+                {[0, 1, 2, 3].map(row => (
+                  <div key={row} className="space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <Skeleton rounding="full" className="h-3 w-24" />
+                      <Skeleton rounding="full" className="h-2.5 w-20" />
+                    </div>
+                    <Skeleton rounding="full" className="h-2 w-full" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div>
+              <Skeleton rounding="full" className="h-3 w-40 mb-3" />
+              <SkeletonChart height={200} bars={5} />
+            </div>
+          </div>
+        </LoadingRegion>
       ) : (
-        <>
+        <div className="animate-fade-in">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
             <StatCard label="Total Views" value={totalViews.toLocaleString()} icon={<Eye size={16} />} color="purple" />
             <StatCard label="Published Clips" value={totalPublished} icon={<BarChart2 size={16} />} color="blue" />
@@ -150,14 +182,11 @@ export function AnalyticsPage() {
             <div className="card p-4">
               <ResponsiveContainer width="100%" height={180}>
                 <BarChart data={weeklyData} barSize={12}>
-                  <XAxis dataKey="day" stroke="#71717A" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <YAxis stroke="#71717A" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                  <Tooltip
-                    contentStyle={{ backgroundColor: '#101112', border: '1px solid #1E2022', borderRadius: '12px', fontSize: '12px' }}
-                    labelStyle={{ color: '#A1A1AA' }}
-                  />
-                  <Bar dataKey="views" fill="#C6F63C" radius={[4, 4, 0, 0]} name="Views" />
-                  <Bar dataKey="engagement" fill="#5B8DEF" radius={[4, 4, 0, 0]} name="Engagement" />
+                  <XAxis dataKey="day" stroke={CHART_AXIS} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis stroke={CHART_AXIS} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                  <Tooltip contentStyle={CHART_TOOLTIP_STYLE} labelStyle={CHART_TOOLTIP_LABEL_STYLE} />
+                  <Bar dataKey="views" fill={CHART_SERIES.views} radius={[4, 4, 0, 0]} name="Views" />
+                  <Bar dataKey="engagement" fill={CHART_SERIES.engagement} radius={[4, 4, 0, 0]} name="Engagement" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -208,16 +237,14 @@ export function AnalyticsPage() {
                       ))}
                     </Pie>
                     <Legend iconType="circle" iconSize={8}
-                      formatter={(value) => <span style={{ color: '#A1A1AA', fontSize: '12px' }}>{value}</span>} />
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#101112', border: '1px solid #1E2022', borderRadius: '12px', fontSize: '12px' }}
-                    />
+                      formatter={(value) => <span style={CHART_LEGEND_STYLE}>{value}</span>} />
+                    <Tooltip contentStyle={CHART_TOOLTIP_STYLE} labelStyle={CHART_TOOLTIP_LABEL_STYLE} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
             )}
           </Section>
-        </>
+        </div>
       )}
     </div>
   );

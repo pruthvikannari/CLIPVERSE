@@ -20,7 +20,7 @@ export function UpdateBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="shrink-0 bg-brand-accent text-[#0A0B05] px-4 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] pb-2 flex items-center gap-2.5 text-xs font-semibold"
+      className="shrink-0 bg-brand-accent text-ink px-4 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] pb-2 flex items-center gap-2.5 text-xs font-semibold"
     >
       <Download size={15} className="shrink-0" aria-hidden="true" />
       <span className="flex-1 min-w-0 truncate">
@@ -31,7 +31,7 @@ export function UpdateBanner() {
         <button
           type="button"
           onClick={() => void openExternal(target)}
-          className="shrink-0 rounded-pill bg-[#0A0B05] text-brand-accent px-3 py-1.5 text-[11px] font-bold"
+          className="shrink-0 rounded-pill bg-ink text-brand-accent px-3 py-1.5 text-[11px] font-bold"
         >
           Download
         </button>

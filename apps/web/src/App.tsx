@@ -8,6 +8,9 @@ import { UpdateBanner } from './components/UpdateBanner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { initCapacitorPlugins, subscribeNetworkStatus } from './lib/capacitor';
 import { AppShell } from './components/layout/AppShell';
+import {
+  LoadingRegion, Skeleton, SkeletonStatGrid, SkeletonChart, SkeletonList,
+} from './components/ui';
 import { SetupAssistant } from './components/SetupAssistant';
 import { LoginPage } from './pages/LoginPage';
 import { SetupPage } from './pages/SetupPage';
@@ -49,13 +52,31 @@ function AppRoutes() {
   ) : null;
 
   if (isLoading) {
+    // Boot placeholder mirrors the app shell so the first paint has no jump.
     return (
-      <div className="flex items-center justify-center h-full bg-bg-primary">
-        <div className="text-center">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-brand flex items-center justify-center mx-auto mb-4 animate-pulse">
-            <span className="text-white font-bold text-lg">CV</span>
+      <div className="h-full bg-bg-primary flex flex-col">
+        <div className="md:hidden flex items-center justify-between gap-3 px-4 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] pb-3 border-b border-border-subtle">
+          <div className="flex items-center gap-2.5">
+            <Skeleton rounding="lg" className="h-8 w-8" />
+            <Skeleton rounding="full" className="h-3 w-28" />
           </div>
-          <p className="text-text-secondary text-sm">Loading CLIPVERSE...</p>
+          <Skeleton rounding="full" className="h-8 w-8" />
+        </div>
+        <LoadingRegion label="Loading CLIPVERSE" className="flex-1 overflow-hidden">
+          <div className="p-4 md:p-8 max-w-5xl mx-auto w-full space-y-6">
+            <div className="space-y-3">
+              <Skeleton rounding="xl" className="h-9 w-52 max-w-full" />
+              <Skeleton rounding="full" className="h-3 w-40" />
+            </div>
+            <SkeletonStatGrid count={4} columns="grid-cols-2 gap-3" accentFirst />
+            <SkeletonChart height={150} />
+            <SkeletonList rows={3} media="avatar" lines={1} />
+          </div>
+        </LoadingRegion>
+        <div className="md:hidden flex items-center justify-around px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] border-t border-border-subtle">
+          {[0, 1, 2, 3, 4].map(tab => (
+            <Skeleton key={tab} rounding="lg" className="h-8 w-12" />
+          ))}
         </div>
       </div>
     );

@@ -115,6 +115,7 @@ connected, the app opens on **Setup**; after that you get the normal
 - **🔑 Forgot password**: Reset your password from the app — enter your email, receive a reset link, and set a new password (min 8 chars). The app never reveals whether an email exists.
 - **📧 Resend confirmation**: After signup, request a new confirmation email with a 60-second cooldown and daily rate-limit guard.
 - **📉 Auth email rate limit**: Max 10 authentication emails per recipient per rolling 24-hour period (password reset, confirmation, resend). Uses SHA-256 hashed emails — raw addresses are never stored.
+- **💤 Skeleton loading states**: every data screen (Overview, Jobs, Clips, Publishing, Sources, Social Accounts, Analytics, Notifications, Users, Connections, Settings, Engines, AI Intelligence and app boot) paints layout-shaped skeleton placeholders with a soft lime glow instead of a spinner. Counts, toggles and "Disconnected" badges never flash default values before real data arrives; `prefers-reduced-motion` freezes the animation.
 - **🛡️ Error boundary**: A global React error boundary catches crashes, shows a friendly CLIPVERSE screen with version/build info, "Try again" and "Return to sign in" options — no secrets or raw errors exposed.
 - **⬆️ Built-in updates**: The app checks the published GitHub release after launch and every 6 hours, shows a dismissible banner when a newer build exists, and lets you check manually from **Settings → App updates** with the installed version, commit and APK download link. APKs use versioned filenames (`CLIPVERSE-debug-v<version>.apk`) and install over previous versions without uninstalling.
 - **🌍 Open to everyone**: Public self-signup — no invite needed; any admin can promote another account so platform stats and processing state can be checked from a second phone. Admin rights are least-privilege, audited, and cannot be self-granted.
@@ -265,5 +266,7 @@ modify, and distribute, provided the copyright notice is retained.
 ## ♿ Accessibility
 
 The app targets WCAG 2.2 AA: keyboard access, visible focus, labelled icon
-controls, reduced-motion support and measured contrast. Known gaps and how to
+controls, reduced-motion support and measured contrast. Loading skeletons are
+decorative (`aria-hidden`) and each one sits inside a `role="status"` region
+that announces the screen once, so screen readers are not spammed per box. Known gaps and how to
 verify them are documented in [ACCESSIBILITY.md](ACCESSIBILITY.md).

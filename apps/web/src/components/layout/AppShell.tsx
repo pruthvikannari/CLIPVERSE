@@ -49,7 +49,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Keyboard users can jump past the sidebar and mobile header. */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:bg-brand-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#0A0B05]"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:bg-brand-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink"
       >
         Skip to content
       </a>
@@ -78,7 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Icon size={18} className="shrink-0" strokeWidth={1.8} />
               <span className="flex-1">{label}</span>
               {path === '/notifications' && unreadCount > 0 && (
-                <span className="bg-brand-accent text-[#0A0B05] text-[11px] font-bold px-1.5 py-0.5 rounded-full min-w-[1.25rem] text-center">
+                <span className="bg-brand-accent text-ink text-[11px] font-bold px-1.5 py-0.5 rounded-full min-w-[1.25rem] text-center">
                   {unreadCount > 99 ? '99+' : unreadCount}
                 </span>
               )}
@@ -216,7 +216,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {({ isActive }) => (
                   <>
                     <Icon size={21} strokeWidth={isActive ? 2.2 : 1.7} />
-                    <span className="text-[10px] font-medium">{label.split(' ')[0]}</span>
+                    <span className="text-[11px] font-medium">{label.split(' ')[0]}</span>
                   </>
                 )}
               </NavLink>
@@ -227,7 +227,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label="More sections"
             >
               <Menu size={21} strokeWidth={1.7} />
-              <span className="text-[10px] font-medium">More</span>
+              <span className="text-[11px] font-medium">More</span>
             </button>
           </div>
         </nav>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Search, Gamepad2, Twitch, Youtube, Plus, AlertCircle, RefreshCw } from 'lucide-react';
-import { PageHeader, Section, Badge, EmptyState } from '../components/ui';
+import { PageHeader, Section, Badge, EmptyState, LoadingRegion, SkeletonList } from '../components/ui';
 import { db } from '../lib/db';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -155,8 +155,8 @@ export function DiscoverPage() {
       <Section title="Supported Sources">
         <div className="grid grid-cols-2 gap-3 mb-4">
           <div className="card p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center">
-              <Youtube size={20} className="text-red-400" />
+            <div className="w-10 h-10 rounded-xl bg-status-error/10 flex items-center justify-center">
+              <Youtube size={20} className="text-status-error" />
             </div>
             <div>
               <p className="text-text-primary font-semibold text-sm">YouTube</p>
@@ -164,8 +164,8 @@ export function DiscoverPage() {
             </div>
           </div>
           <div className="card p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center">
-              <Twitch size={20} className="text-purple-400" />
+            <div className="w-10 h-10 rounded-xl bg-brand-cyan/10 flex items-center justify-center">
+              <Twitch size={20} className="text-brand-cyan" />
             </div>
             <div>
               <p className="text-text-primary font-semibold text-sm">Twitch</p>
@@ -192,6 +192,14 @@ export function DiscoverPage() {
           <AlertCircle size={14} className="text-status-error mt-0.5 shrink-0" />
           <p className="text-status-error text-sm">{error}</p>
         </div>
+      )}
+
+      {isSearching && (
+        <Section title="Queueing">
+          <LoadingRegion label="Queueing video for clipping">
+            <SkeletonList rows={1} media="icon" lines={2} />
+          </LoadingRegion>
+        </Section>
       )}
 
       {results.length > 0 && (

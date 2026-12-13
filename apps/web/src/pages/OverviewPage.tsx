@@ -7,7 +7,10 @@ import { Link } from 'react-router-dom';
 import { db } from '../lib/db';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
-import { StatCard, Badge, Section, LoadingSpinner } from '../components/ui';
+import {
+  StatCard, Badge, Section, LoadingRegion, Skeleton, SkeletonStatGrid, SkeletonList, SkeletonChart,
+} from '../components/ui';
+import { CHART_AXIS, CHART_SERIES, CHART_TOOLTIP_LABEL_STYLE, CHART_TOOLTIP_STYLE } from '../lib/chartTheme';
 import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip } from 'recharts';
 
 interface DayPoint {
@@ -133,9 +136,32 @@ export function OverviewPage() {
       </header>
 
       {isLoading ? (
-        <div className="flex items-center justify-center py-20"><LoadingSpinner size="lg" /></div>
+        <LoadingRegion label="Loading your overview">
+          <div className="space-y-5">
+            <SkeletonStatGrid count={4} columns="grid-cols-2 gap-3 sm:gap-4" accentFirst />
+            <div className="card p-5">
+              <Skeleton rounding="full" className="h-2.5 w-28 mb-4" />
+              <div className="space-y-3.5">
+                {[0, 1, 2, 3].map(row => (
+                  <div key={row} className="flex items-center justify-between gap-3">
+                    <Skeleton rounding="full" className="h-3 w-32" />
+                    <Skeleton rounding="full" className="h-5 w-24" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div>
+              <Skeleton rounding="full" className="h-3 w-28 mb-3" />
+              <SkeletonChart height={170} />
+            </div>
+            <div>
+              <Skeleton rounding="full" className="h-3 w-24 mb-3" />
+              <SkeletonList rows={3} media="avatar" lines={1} />
+            </div>
+          </div>
+        </LoadingRegion>
       ) : (
-        <>
+        <div className="animate-fade-in">
           {/* Metric cards */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-4">
             <StatCard
@@ -195,22 +221,22 @@ export function OverviewPage() {
                 <AreaChart data={stats?.chartData || []}>
                   <defs>
                     <linearGradient id="gClips" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#C6F63C" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="#C6F63C" stopOpacity={0} />
+                      <stop offset="5%" stopColor={CHART_SERIES.clips} stopOpacity={0.35} />
+                      <stop offset="95%" stopColor={CHART_SERIES.clips} stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="gPublished" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#5B8DEF" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#5B8DEF" stopOpacity={0} />
+                      <stop offset="5%" stopColor={CHART_SERIES.published} stopOpacity={0.3} />
+                      <stop offset="95%" stopColor={CHART_SERIES.published} stopOpacity={0} />
                     </linearGradient>
                   </defs>
-                  <XAxis dataKey="day" stroke="#71717A" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <YAxis stroke="#71717A" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} width={24} />
+                  <XAxis dataKey="day" stroke={CHART_AXIS} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <YAxis stroke={CHART_AXIS} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} width={24} />
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#101112', border: '1px solid #2C3033', borderRadius: '14px', fontSize: '12px' }}
-                    labelStyle={{ color: '#A1A1AA' }}
+                    contentStyle={CHART_TOOLTIP_STYLE}
+                    labelStyle={CHART_TOOLTIP_LABEL_STYLE}
                   />
-                  <Area type="monotone" dataKey="clips" stroke="#C6F63C" strokeWidth={2} fill="url(#gClips)" name="Clips" />
-                  <Area type="monotone" dataKey="published" stroke="#5B8DEF" strokeWidth={2} fill="url(#gPublished)" name="Published" />
+                  <Area type="monotone" dataKey="clips" stroke={CHART_SERIES.clips} strokeWidth={2} fill="url(#gClips)" name="Clips" />
+                  <Area type="monotone" dataKey="published" stroke={CHART_SERIES.published} strokeWidth={2} fill="url(#gPublished)" name="Published" />
                 </AreaChart>
               </ResponsiveContainer>
               <div className="flex items-center gap-4 mt-3">
@@ -275,7 +301,7 @@ export function OverviewPage() {
             <QuickLink to="/clips" icon={<Film size={18} />} title="Clips library" text="Review and publish" />
             <QuickLink to="/analytics" icon={<Send size={18} />} title="Analytics" text="Views and engagement" />
           </div>
-        </>
+        </div>
       )}
     </div>
   );

@@ -9,6 +9,8 @@ export default {
       colors: {
         // CLIPVERSE — lime on near-black. The accent is deliberately the only
         // saturated colour in the UI, so status colours stay meaningful.
+        // Near-black used for text/icons placed on the lime accent.
+        ink: '#0A0B05',
         bg: {
           primary: '#08090A',
           secondary: '#0C0D0E',

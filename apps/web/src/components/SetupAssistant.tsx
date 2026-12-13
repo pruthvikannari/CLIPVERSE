@@ -110,7 +110,7 @@ function AnswerBlock({ answer }: { answer: KnowledgeAnswer }) {
         </div>
       )}
       {answer.copy?.hint && (
-        <p className="text-text-muted text-[10px] leading-relaxed">{answer.copy.hint}</p>
+        <p className="text-text-muted text-[11px] leading-relaxed">{answer.copy.hint}</p>
       )}
     </div>
   );
@@ -183,7 +183,7 @@ export function SetupAssistant() {
       <button
         type="button"
         onClick={() => setIsOpen(prev => !prev)}
-        className={`fixed right-4 bottom-4 z-40 flex items-center gap-2 rounded-full bg-gradient-brand text-white shadow-glow px-4 py-3 text-sm font-semibold transition-transform active:scale-95 ${
+        className={`fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:bottom-6 z-40 flex items-center gap-2 rounded-full bg-gradient-brand text-white shadow-glow px-4 py-3 text-sm font-semibold transition-transform active:scale-95 ${
           isOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}
         style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
@@ -308,13 +308,13 @@ export function SetupAssistant() {
                 <button
                   type="submit"
                   disabled={!input.trim()}
-                  className="p-2.5 rounded-xl bg-brand-accent text-[#0A0B05] disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                  className="p-2.5 rounded-xl bg-brand-accent text-ink disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                   aria-label="Send question"
                 >
                   <Send size={16} />
                 </button>
               </div>
-              <p className="text-text-muted text-[10px] mt-1.5 leading-relaxed">
+              <p className="text-text-muted text-[11px] mt-1.5 leading-relaxed">
                 Fixed knowledge base — no general chat, no credentials.
               </p>
             </form>

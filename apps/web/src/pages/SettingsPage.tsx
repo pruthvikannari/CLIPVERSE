@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle, Link2, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { PageHeader, Section, Toggle } from '../components/ui';
+import { PageHeader, Section, Toggle, SkeletonToggleRows } from '../components/ui';
 import { AccountPanel } from '../components/AccountPanel';
 import { AppUpdatesPanel } from '../components/AppUpdatesPanel';
 import { useAuth } from '../contexts/AuthContext';
@@ -33,29 +33,42 @@ export function SettingsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [settings, setSettings] = useState<UserSettingsState>(DEFAULT_SETTINGS);
+  const [isLoading, setIsLoading] = useState(true);
   const [savedNotice, setSavedNotice] = useState(false);
 
   useEffect(() => {
-    if (!user) return;
-    supabase
-      .from('user_settings')
-      .select('*')
-      .eq('user_id', user.id)
-      .single()
-      .then(({ data }) => {
-        if (data) {
-          setSettings({
-            push_enabled: Boolean(data.push_enabled),
-            notify_clip_generated: Boolean(data.notify_clip_generated),
-            notify_clip_published: Boolean(data.notify_clip_published),
-            notify_viral_alerts: Boolean(data.notify_viral_alerts),
-            notify_failures: Boolean(data.notify_failures),
-            notify_daily_summary: Boolean(data.notify_daily_summary),
-            auto_publish: Boolean(data.auto_publish),
-            quality_threshold: Number(data.quality_threshold ?? 7.0),
-          });
-        }
-      });
+    let active = true;
+    if (!user) {
+      setIsLoading(false);
+      return;
+    }
+    setIsLoading(true);
+    const currentUser = user;
+
+    async function loadSettings() {
+      const { data } = await supabase
+        .from('user_settings')
+        .select('*')
+        .eq('user_id', currentUser.id)
+        .single();
+      if (!active) return;
+      if (data) {
+        setSettings({
+          push_enabled: Boolean(data.push_enabled),
+          notify_clip_generated: Boolean(data.notify_clip_generated),
+          notify_clip_published: Boolean(data.notify_clip_published),
+          notify_viral_alerts: Boolean(data.notify_viral_alerts),
+          notify_failures: Boolean(data.notify_failures),
+          notify_daily_summary: Boolean(data.notify_daily_summary),
+          auto_publish: Boolean(data.auto_publish),
+          quality_threshold: Number(data.quality_threshold ?? 7.0),
+        });
+      }
+      setIsLoading(false);
+    }
+
+    loadSettings();
+    return () => { active = false; };
   }, [user]);
 
   async function updateSetting<K extends keyof UserSettingsState>(key: K, value: UserSettingsState[K]) {
@@ -128,6 +141,7 @@ export function SettingsPage() {
 
       {/* Notifications */}
       <Section title="Notifications">
+        {isLoading ? <SkeletonToggleRows rows={6} /> : (
         <div className="card px-4">
           <ToggleRow label="Push Notifications" description="Android push alerts for clips and publishing" value={settings.push_enabled} onChange={v => updateSetting('push_enabled', v)} />
           <ToggleRow label="Clip Generated" description="Alert when a new clip is ready" value={settings.notify_clip_generated} onChange={v => updateSetting('notify_clip_generated', v)} />
@@ -136,10 +150,12 @@ export function SettingsPage() {
           <ToggleRow label="Failure Alerts" description="Alert on processing or publishing errors" value={settings.notify_failures} onChange={v => updateSetting('notify_failures', v)} />
           <ToggleRow label="Daily Summary" description="Daily digest of automation activity" value={settings.notify_daily_summary} onChange={v => updateSetting('notify_daily_summary', v)} />
         </div>
+        )}
       </Section>
 
       {/* Automation */}
       <Section title="Automation">
+        {isLoading ? <SkeletonToggleRows rows={2} /> : (
         <div className="card px-4">
           <ToggleRow label="Auto-Publish" description="Automatically publish clips without manual review" value={settings.auto_publish} onChange={v => updateSetting('auto_publish', v)} />
           <div className="py-3 border-b border-border-default last:border-0">
@@ -156,6 +172,7 @@ export function SettingsPage() {
               className="w-full accent-brand-accent" />
           </div>
         </div>
+        )}
       </Section>
 
       <AppUpdatesPanel />

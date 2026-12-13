@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Send, CheckCircle, XCircle, Clock, RefreshCw, Calendar } from 'lucide-react';
-import { PageHeader, Badge, EmptyState, LoadingSpinner } from '../components/ui';
+import {
+  PageHeader, Badge, EmptyState, LoadingRegion, Skeleton, SkeletonList,
+} from '../components/ui';
+import { PLATFORM_META, PUBLISH_PLATFORMS, platformLabel, platformTextClass } from '../lib/platforms';
 import { supabase, type Database } from '../lib/supabase';
 
 type PubJob = Database['public']['Tables']['publishing_jobs']['Row'];
@@ -12,13 +15,6 @@ function statusVariant(status: string): 'success' | 'info' | 'error' | 'warning'
   if (status === 'scheduled') return 'warning';
   return 'default';
 }
-
-const PLATFORM_COLORS: Record<string, string> = {
-  youtube_shorts: 'text-red-400',
-  tiktok: 'text-pink-400',
-  instagram_reels: 'text-purple-400',
-  facebook_reels: 'text-blue-400',
-};
 
 export function PublishingPage() {
   const [jobs, setJobs] = useState<PubJob[]>([]);
@@ -43,10 +39,6 @@ export function PublishingPage() {
 
   const FILTERS = ['all', 'scheduled', 'publishing', 'published', 'failed'];
   const filtered = filter === 'all' ? jobs : jobs.filter(j => j.status === filter);
-
-  function platformLabel(platform: string) {
-    return platform.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
-  }
 
   return (
     <div className="p-4 md:p-6 max-w-5xl mx-auto">
@@ -73,20 +65,34 @@ export function PublishingPage() {
 
       {/* Platform Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-        {['youtube_shorts', 'tiktok', 'instagram_reels', 'facebook_reels'].map(platform => {
+        {PUBLISH_PLATFORMS.map(platform => {
           const count = jobs.filter(j => j.platform === platform && j.status === 'published').length;
           return (
             <div key={platform} className="card p-3">
-              <p className={`text-xs font-semibold uppercase tracking-wider ${PLATFORM_COLORS[platform]}`}>{platformLabel(platform)}</p>
-              <p className="text-text-primary text-xl font-bold mt-1">{count}</p>
-              <p className="text-text-muted text-xs">published</p>
+              {isLoading ? (
+                <div aria-hidden="true">
+                  <Skeleton rounding="full" className="h-2.5 w-16" />
+                  <Skeleton rounding="lg" className="h-7 w-10 mt-2.5" />
+                  <Skeleton rounding="full" className="h-2.5 w-14 mt-2.5" />
+                </div>
+              ) : (
+                <>
+                  <p className={`text-xs font-semibold uppercase tracking-wider ${PLATFORM_META[platform].textClass}`}>
+                    {PLATFORM_META[platform].shortLabel}
+                  </p>
+                  <p className="text-text-primary text-xl font-bold mt-1">{count}</p>
+                  <p className="text-text-muted text-xs">published</p>
+                </>
+              )}
             </div>
           );
         })}
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-16"><LoadingSpinner size="lg" /></div>
+        <LoadingRegion label="Loading publishing jobs">
+          <SkeletonList rows={4} media="icon" lines={2} actions />
+        </LoadingRegion>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Send size={24} className="text-text-muted" />}
@@ -94,7 +100,7 @@ export function PublishingPage() {
           description="Publish clips from the Clips Library to start seeing results here."
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3 animate-fade-in">
           {filtered.map(job => (
             <div key={job.id} className="card p-4">
               <div className="flex items-start gap-3">
@@ -106,7 +112,7 @@ export function PublishingPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className={`text-xs font-bold uppercase ${PLATFORM_COLORS[job.platform] || 'text-text-secondary'}`}>{platformLabel(job.platform)}</span>
+                    <span className={`text-xs font-bold uppercase ${platformTextClass(job.platform)}`}>{platformLabel(job.platform)}</span>
                     <Badge variant={statusVariant(job.status)}>{job.status}</Badge>
                     {job.retry_count > 0 && <Badge variant="warning">Retry #{job.retry_count}</Badge>}
                   </div>

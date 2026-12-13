@@ -3,7 +3,10 @@ import {
   Users, Plus, Shield, User, Ban, Mail, CheckCircle2, AlertCircle,
   Scissors, Send, Film, RotateCcw, Clock, X, HardDrive
 } from 'lucide-react';
-import { PageHeader, Section, Badge, EmptyState, LoadingSpinner, StatCard } from '../components/ui';
+import {
+  PageHeader, Section, Badge, EmptyState, StatCard, LoadingRegion,
+  SkeletonStatGrid, SkeletonList,
+} from '../components/ui';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -245,12 +248,16 @@ export function UserManagementPage() {
       />
 
       {/* Platform totals */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-        <StatCard label="Total users" value={totals?.total_users ?? users.length} hint="Registered creators" accent />
-        <StatCard label="Active" value={totals?.active_users ?? users.filter(u => u.is_active).length} hint="May sign in" />
-        <StatCard label="Clips generated" value={totals?.total_clips ?? 0} hint="All creators" />
-        <StatCard label="Published" value={totals?.total_published ?? 0} hint="Live posts" />
-      </div>
+      {isLoading ? (
+        <SkeletonStatGrid count={4} accentFirst className="mb-4" />
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+          <StatCard label="Total users" value={totals?.total_users ?? users.length} hint="Registered creators" accent />
+          <StatCard label="Active" value={totals?.active_users ?? users.filter(u => u.is_active).length} hint="May sign in" />
+          <StatCard label="Clips generated" value={totals?.total_clips ?? 0} hint="All creators" />
+          <StatCard label="Published" value={totals?.total_published ?? 0} hint="Live posts" />
+        </div>
+      )}
 
       {/* Free-plan storage meter */}
       {storage && (
@@ -367,7 +374,9 @@ export function UserManagementPage() {
 
       {/* Users List */}
       {isLoading ? (
-        <div className="flex justify-center py-16"><LoadingSpinner size="lg" /></div>
+        <LoadingRegion label="Loading team members">
+          <SkeletonList rows={4} media="avatar" lines={2} actions />
+        </LoadingRegion>
       ) : users.length === 0 ? (
         <EmptyState
           icon={<Users size={24} className="text-text-muted" />}
@@ -375,7 +384,7 @@ export function UserManagementPage() {
           description="Creators appear here as soon as they register or accept an invite."
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3 animate-fade-in">
           {users.map(u => (
             <div key={u.user_id} className={`card p-4 ${u.is_active ? '' : 'opacity-70 border-status-error/30'}`}>
               <div className="flex items-start gap-3">

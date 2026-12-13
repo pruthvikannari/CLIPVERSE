@@ -174,7 +174,7 @@ export const KNOWLEDGE: KnowledgeAnswer[] = [
       'Publishing — every publishing job by status (scheduled, publishing, published, failed) with per-platform counts.',
       'Social Accounts — connect YouTube Shorts, TikTok, Instagram Reels and Facebook Reels.',
       'Analytics — views and engagement synced back from the platforms, with a platform breakdown.',
-      'AI Intelligence — performance-based recommendations and which AI providers are connected.',
+      'AI Intelligence — real clip counts, hook-score averages, caption coverage and which AI providers are connected.',
       'Clipping Engines — primary/fallback engine, quotas and usage; keys live in Connections.',
       'Notifications — in-app alerts for clips, publishing, failures and daily summaries.',
       'Connections — Supabase workspace DB, AI provider keys, engine keys and social OAuth credentials.',
@@ -705,12 +705,12 @@ export const KNOWLEDGE: KnowledgeAnswer[] = [
       'why this clip', 'clip not good',
     ],
     summary:
-      'Whisper transcribes, GPT-4o scores every candidate moment for hook strength and the worker keeps the best ones. AI Intelligence shows recommendations from your history; Settings controls auto-publish and the minimum score.',
+      'Whisper transcribes, GPT-4o scores every candidate moment for hook strength and the worker keeps the best ones. AI Intelligence reports what the pipeline knows about your clips; Settings controls auto-publish and the minimum score.',
     steps: [
       'Make sure OpenAI is connected (Connections → AI & Transcription Providers) — without it nothing can be transcribed or scored.',
       'In Settings → Automation set Auto-Publish and the Quality Threshold (5.0–10.0); clips above the threshold publish without review.',
       'Gaming mode changes the scoring prompt to clutch plays, eliminations, wins, fails and reactions.',
-      'AI Intelligence lists performance-based recommendations once you have published history; model configuration reflects which providers are connected.',
+      'AI Intelligence shows clip counts, average hook score, caption coverage, insight readiness and provider key status; recommendation cards unlock after 10+ clips have performance data.',
       'Weak clips usually mean low audio quality, no clear speech, or a source with no high-energy moments — try a different timestamp range.',
       'Higher threshold = fewer, safer clips; lower threshold = more volume to review manually.',
     ],

@@ -1,17 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Share2, Plus, Trash2, CheckCircle, AlertCircle, ExternalLink } from 'lucide-react';
-import { PageHeader, Section, Badge, EmptyState, LoadingSpinner } from '../components/ui';
+import {
+  PageHeader, Section, Badge, EmptyState, LoadingRegion, SkeletonList,
+} from '../components/ui';
+import { PLATFORM_META, PUBLISH_PLATFORMS, type PublishPlatform } from '../lib/platforms';
 import { supabase, Database } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 
 type SocialAccount = Database['public']['Tables']['social_accounts']['Row'];
-
-const PLATFORM_INFO = {
-  youtube_shorts: { label: 'YouTube Shorts', color: 'text-red-400', bg: 'bg-red-500/10', instructions: 'Connect your Google account to publish YouTube Shorts.', docsUrl: 'https://developers.google.com/youtube/v3' },
-  tiktok:         { label: 'TikTok',          color: 'text-pink-400', bg: 'bg-pink-500/10', instructions: 'Connect via TikTok Content Posting API. Requires TikTok for Business.', docsUrl: 'https://developers.tiktok.com' },
-  instagram_reels:{ label: 'Instagram Reels', color: 'text-purple-400', bg: 'bg-purple-500/10', instructions: 'Connect via Meta Graph API. Requires Instagram Professional account.', docsUrl: 'https://developers.facebook.com/docs/instagram-api' },
-  facebook_reels: { label: 'Facebook Reels',  color: 'text-blue-400', bg: 'bg-blue-500/10', instructions: 'Connect via Meta Graph API. Requires Facebook Page access.', docsUrl: 'https://developers.facebook.com' },
-};
 
 export function SocialAccountsPage() {
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
@@ -64,13 +60,18 @@ export function SocialAccountsPage() {
       {/* Platform Connect Cards */}
       <Section title="Available Platforms">
         <div className="grid grid-cols-1 gap-3 mb-6">
-          {Object.entries(PLATFORM_INFO).map(([platform, info]) => {
+          {isLoading ? (
+            <LoadingRegion label="Checking connected platforms">
+              <SkeletonList rows={4} media="icon" lines={2} actions />
+            </LoadingRegion>
+          ) : PUBLISH_PLATFORMS.map(platform => {
+            const info = PLATFORM_META[platform];
             const connected = accounts.filter(a => a.platform === platform);
             return (
               <div key={platform} className="card p-4">
                 <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-xl ${info.bg} flex items-center justify-center shrink-0`}>
-                    <Share2 size={18} className={info.color} />
+                  <div className={`w-10 h-10 rounded-xl ${info.bgClass} flex items-center justify-center shrink-0`}>
+                    <Share2 size={18} className={info.textClass} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-0.5">
@@ -100,17 +101,18 @@ export function SocialAccountsPage() {
                 {showInfo === platform && (
                   <div className="mt-3 p-3 rounded-xl bg-bg-elevated border border-border-subtle">
                     <p className="text-text-secondary text-xs leading-relaxed mb-3">{info.instructions}</p>
-                    {connectError && (
-                      <div className="p-2 rounded-lg bg-status-error/10 border border-status-error/20 mb-2">
+                    {connectError ? (
+                      <div className="p-2 rounded-lg bg-status-error/10 border border-status-error/20 mb-3">
                         <p className="text-status-error text-xs">{connectError}</p>
                       </div>
+                    ) : (
+                      <div className="p-2 rounded-lg bg-bg-elevated border border-border-subtle mb-3">
+                        <p className="text-text-secondary text-xs">
+                          Connect opens the platform's consent screen. Access tokens are stored server-side,
+                          never in the app bundle.
+                        </p>
+                      </div>
                     )}
-                    <div className="p-2 rounded-lg bg-status-warning/10 border border-status-warning/20 mb-3">
-                      <p className="text-status-warning text-xs">
-                        OAuth connection requires backend configuration. Add your platform API credentials in
-                        Connections, then OAuth flows will be enabled.
-                      </p>
-                    </div>
                     <a href={info.docsUrl} target="_blank" rel="noopener noreferrer"
                       className="flex items-center gap-1.5 text-xs text-brand-blue hover:underline">
                       <ExternalLink size={12} /> View API Documentation
@@ -124,17 +126,15 @@ export function SocialAccountsPage() {
       </Section>
 
       {/* Connected Accounts */}
-      {isLoading ? (
-        <div className="flex justify-center py-8"><LoadingSpinner /></div>
-      ) : accounts.length > 0 && (
+      {!isLoading && accounts.length > 0 && (
         <Section title="Connected Accounts">
           <div className="space-y-3">
             {accounts.map(account => {
-              const info = PLATFORM_INFO[account.platform as keyof typeof PLATFORM_INFO];
+              const info = PLATFORM_META[account.platform as PublishPlatform];
               return (
                 <div key={account.id} className="card p-4 flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-xl ${info?.bg || 'bg-bg-elevated'} flex items-center justify-center shrink-0`}>
-                    <Share2 size={18} className={info?.color || 'text-text-secondary'} />
+                  <div className={`w-10 h-10 rounded-xl ${info?.bgClass || 'bg-bg-elevated'} flex items-center justify-center shrink-0`}>
+                    <Share2 size={18} className={info?.textClass || 'text-text-secondary'} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-text-primary font-semibold text-sm">{account.account_name}</p>

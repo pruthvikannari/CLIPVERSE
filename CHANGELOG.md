@@ -9,7 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_No unreleased changes._
+### Added
+- **Skeleton loading states across the app**: new `components/ui/Skeleton.tsx` primitives (`Skeleton`, `SkeletonText`, `SkeletonStatCard/Grid`, `SkeletonList`, `SkeletonToggleRows`, `SkeletonChart`, `SkeletonCard`, `LoadingRegion`) with a shared fade/glow `.skeleton` animation. Overview, Jobs, Clips, Publishing, Sources, Social Accounts, Analytics, Notifications, Users, Connections, Settings, Engines and AI Intelligence now paint layout-shaped placeholders instead of spinners, and the app boot screen mirrors the real shell. Each region is `role="status"` with `aria-busy`, decorative boxes are `aria-hidden`, and `prefers-reduced-motion` freezes the glow.
+- **Real AI Intelligence dashboard**: the page now counts your clips, average hook score, caption coverage and scored clips from the database, reads provider key status from the encrypted vault, and shows honest insight readiness (0/10 scored clips) instead of sample recommendations and a permanent "Awaiting API credentials" badge.
+
+### Fixed
+- **Settings and Connections flashed default values**: toggles briefly showed built-in defaults and every credential card flashed "Disconnected" before the vault responded. Both screens now hold skeleton rows until the first response resolves.
+- **Notifications showed "No Notifications" before loading**: `NotificationContext` now exposes `isLoading`, so the empty state only appears when the list is genuinely empty.
+- **Assistant launcher covered the mobile tab bar**: it now sits above the tab bar using `bottom: calc(5.25rem + safe-area-inset-bottom)` on phones and keeps `bottom-6` on desktop.
+- **Social Accounts always warned about missing OAuth configuration**: the warning is now only shown when a connect attempt actually fails; otherwise the panel explains the consent flow.
+- **Jobs and Clips re-flashed their skeleton on refreshes**: background/realtime refreshes update data in place instead of returning to the loading state.
+
+### Changed
+- **Platform metadata is shared**: Publishing and Social Accounts read labels, colours and docs links from `lib/platforms.ts`, replacing duplicated raw Tailwind palette classes (`text-red-400`, `text-pink-400`, …) with the status/brand tokens.
+- **Charts use the design tokens**: `lib/chartTheme.ts` centralises the palette, axis colour and tooltip styling used by Overview and Analytics; no more hardcoded chart hex.
+- **Small type and colour cleanup**: a new `ink` token replaces repeated `text-[#0A0B05]`, and 10px labels are raised to 11px for phone legibility.
 
 ---
 

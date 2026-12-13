@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Scissors, RefreshCw, CheckCircle, XCircle, Clock, ChevronRight, AlertCircle } from 'lucide-react';
-import { PageHeader, Section, Badge, EmptyState, LoadingSpinner } from '../components/ui';
+import {
+  PageHeader, Section, Badge, EmptyState, LoadingRegion, SkeletonList,
+} from '../components/ui';
 import { db } from '../lib/db';
 import type { Database } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -19,6 +21,8 @@ export function ClippingJobsPage() {
   const { user, dataUserId } = useAuth();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // Background refreshes (realtime, retry) must not flash the skeleton.
+  const hasLoadedRef = useRef(false);
   const [filter, setFilter] = useState<string>('all');
 
   useEffect(() => {
@@ -37,17 +41,18 @@ export function ClippingJobsPage() {
           table: 'processing_jobs',
           filter: `owner_id=eq.${dataUserId ?? user.id}`,
         },
-        fetchJobs
+        () => fetchJobs(true)
       )
       .subscribe();
 
     return () => { db().removeChannel(channel); };
   }, [user?.id, dataUserId]);
 
-  async function fetchJobs() {
-    setIsLoading(true);
+  async function fetchJobs(background = false) {
+    if (!background && !hasLoadedRef.current) setIsLoading(true);
     const { data } = await db().from('processing_jobs').select('*').order('created_at', { ascending: false }).limit(50);
     setJobs((data || []) as Job[]);
+    hasLoadedRef.current = true;
     setIsLoading(false);
   }
 
@@ -70,7 +75,7 @@ export function ClippingJobsPage() {
         title="Clipping Jobs"
         subtitle="Real-time status of all processing jobs"
         action={
-          <button onClick={fetchJobs} className="btn-secondary py-2 px-4 text-sm">
+          <button onClick={() => fetchJobs()} className="btn-secondary py-2 px-4 text-sm">
             <RefreshCw size={15} /> Refresh
           </button>
         }
@@ -87,14 +92,19 @@ export function ClippingJobsPage() {
             }`}
           >
             {f}
-            {f !== 'all' && <span className="ml-1.5 opacity-70">({jobs.filter(j => j.status === f).length})</span>}
-            {f === 'all' && <span className="ml-1.5 opacity-70">({jobs.length})</span>}
+            {!isLoading && (
+              <span className="ml-1.5 opacity-70">
+                ({f === 'all' ? jobs.length : jobs.filter(j => j.status === f).length})
+              </span>
+            )}
           </button>
         ))}
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-16"><LoadingSpinner size="lg" /></div>
+        <LoadingRegion label="Loading clipping jobs">
+          <SkeletonList rows={5} media="icon" lines={2} actions />
+        </LoadingRegion>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Scissors size={24} className="text-text-muted" />}
@@ -102,7 +112,7 @@ export function ClippingJobsPage() {
           description="Queue a video from the Discover page or add a Source to start automatic processing."
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3 animate-fade-in">
           {filtered.map(job => (
             <div key={job.id} className="card p-4">
               <div className="flex items-start gap-3">
