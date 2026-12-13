@@ -1,32 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none" role="img" aria-label="CLIPVERSE">
   <title>CLIPVERSE</title>
   <!--
-    Source of truth for the app icon: the green squircle with the white play
-    mark. `apps/web/scripts/generate-icons.mjs` draws the same geometry into the
-    PNG launcher icons and splash screens, so keep the numbers in sync.
+    Crisp vector twin of native/icon-source.png (the green squircle with the
+    glowing white play mark). The launcher icons, splash screens and web PNGs
+    are rasterised from that PNG by apps/web/scripts/generate-icons.mjs; this SVG
+    is only the favicon-sized fallback, so keep the colours roughly in sync.
   -->
   <defs>
-    <linearGradient id="cvBg" x1="0" y1="0" x2="348" y2="676" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#3AB017" />
-      <stop offset="0.32" stop-color="#53CB1C" />
-      <stop offset="0.64" stop-color="#239013" />
-      <stop offset="1" stop-color="#074A0A" />
+    <linearGradient id="cvBg" x1="190" y1="180" x2="860" y2="880" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6FE61B" />
+      <stop offset="0.45" stop-color="#2FA80F" />
+      <stop offset="1" stop-color="#044D04" />
     </linearGradient>
-    <filter id="cvGlow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="46" />
-    </filter>
+    <radialGradient id="cvHalo" cx="0.4" cy="0.5" r="0.46">
+      <stop offset="0" stop-color="#C8FF4D" stop-opacity="0.85" />
+      <stop offset="0.55" stop-color="#8CF21F" stop-opacity="0.35" />
+      <stop offset="1" stop-color="#8CF21F" stop-opacity="0" />
+    </radialGradient>
   </defs>
   <rect width="1024" height="1024" rx="236" fill="url(#cvBg)" />
-  <!-- Halo hugging the glyph, then the glyph itself. -->
-  <path
-    d="M195 241 L799 502 L195 783 Z"
-    fill="#B8FF36"
-    stroke="#B8FF36"
-    stroke-width="190"
-    stroke-linejoin="round"
-    opacity="0.45"
-    filter="url(#cvGlow)"
-  />
+  <rect width="1024" height="1024" rx="236" fill="url(#cvHalo)" />
   <path
     d="M195 241 L799 502 L195 783 Z"
     fill="#FFFFFF"

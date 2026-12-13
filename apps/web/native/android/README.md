@@ -19,10 +19,12 @@ The workflow copies the whole tree with `cp -R native/android/res/. android/app/
 
 ## App icon
 
-The mark is the green squircle with the white play shape: `apps/web/public/icon.svg` is the
-design source, and `scripts/generate-icons.mjs` rasterises every launcher icon, adaptive
-foreground and splash screen from the same geometry (signed-distance rendering + a tiny PNG
-encoder, so no image libraries are needed on the phone or in CI).
+The mark is the green squircle with the glowing white play shape. `native/icon-source.png` is
+the design source (1254x1254, transparent background); `scripts/generate-icons.mjs` decodes it,
+extracts the white glyph for the adaptive foreground, and area-average resamples it into every
+launcher icon, round icon, splash screen and web icon using only `node:zlib` — no Sharp,
+ImageMagick or Pillow is needed on the phone or in CI. `apps/web/public/icon.svg` is a crisp
+vector twin used for the favicon.
 
 ```bash
 cd apps/web && node scripts/generate-icons.mjs

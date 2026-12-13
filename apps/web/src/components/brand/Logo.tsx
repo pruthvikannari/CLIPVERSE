@@ -36,11 +36,11 @@ export function Logo({
         className={cn(
           disc,
           'rounded-[28%] flex items-center justify-center shrink-0',
-          'shadow-[0_6px_18px_-6px_rgba(83,203,28,0.7)]'
+          'shadow-[0_6px_20px_-6px_rgba(111,230,27,0.65)]'
         )}
         style={{
           backgroundImage:
-            'linear-gradient(135deg, #6FDD1A 0%, #53CB1C 38%, #239013 72%, #074A0A 100%)',
+            'radial-gradient(circle at 38% 45%, #C8FF4D 0%, #6FE61B 22%, #2FA80F 55%, #044D04 100%)',
         }}
       >
         <Play size={glyph} className="text-white ml-0.5" fill="currentColor" strokeWidth={0} />
