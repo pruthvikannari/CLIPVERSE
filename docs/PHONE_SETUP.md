@@ -49,6 +49,8 @@ Because Android phones do not have enough disk/RAM for Android Studio + Gradle b
 
 > **"App not installed"?** Android only updates an app when the new APK is signed with the same key and has a higher `versionCode`. The workflow logs the APK certificate (`apksigner verify --print-certs`) and the release notes list the APK's SHA-256. Download the `.apk` asset directly — do not install it from inside the workflow-artifact ZIP, because the package installer cannot read a file that only exists inside an unzipped archive. If the phone still holds a build signed with an older key, uninstall CLIPVERSE once and install again; after that, updates work in place. Also allow **Install unknown apps** for your browser or file manager.
 
+> **Push notifications are off by default.** The Android build has no `google-services.json`, and calling `PushNotifications.register()` without Firebase config throws `Default FirebaseApp is not initialized`, which Android surfaces as an app crash. Registration is therefore gated by `VITE_PUSH_ENABLED` (default `false`). To enable push later: add your Firebase `google-services.json` to the Android project in CI, apply the `com.google.gms.google-services` Gradle plugin, and set a `VITE_PUSH_ENABLED=true` repository secret.
+
 ---
 
 ## 3. Deploy the 24/7 Cloud Worker (`services/worker`)

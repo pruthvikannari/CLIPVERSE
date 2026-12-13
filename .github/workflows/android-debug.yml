@@ -55,6 +55,9 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || secrets.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
+          # Only enable after adding app/google-services.json to the build: calling
+          # PushNotifications.register() without Firebase config crashes Android.
+          VITE_PUSH_ENABLED: ${{ secrets.VITE_PUSH_ENABLED || 'false' }}
         run: pnpm build
 
       - name: Initialize & Sync Capacitor Android
