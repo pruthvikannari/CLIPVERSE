@@ -44,8 +44,8 @@ are admin-only by design; creator accounts see them as read-only.
 1. Open **CLIPVERSE → Connections**.
 2. Scroll to **AI & Transcription Providers** (the brain icon section).
 3. Paste the key into **OpenAI API Key (Whisper & GPT-4o)**.
-4. Tap **Save** (the `AI Help` sparkle button on the field explains each provider inline).
-5. Tap **Test**. The badge turns **Connected** and the field collapses to a masked preview
+4. Tap **Save**, then **Test Connection**. The sparkle `AI Help` button on the field explains each provider inline.
+5. The badge turns **Connected** and the field collapses to a masked preview
    (`sk-…abcd`). That is your confirmation the key works.
 
 The same section holds the optional Claude and Deepgram keys. Engine keys for external adapters

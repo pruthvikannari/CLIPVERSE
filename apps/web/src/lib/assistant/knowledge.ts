@@ -101,7 +101,7 @@ export const KNOWLEDGE: KnowledgeAnswer[] = [
     steps: [
       'Create the key at the provider — platform.openai.com → API keys → Create new secret key. This one key powers Whisper transcription and GPT-4o hook scoring.',
       'In CLIPVERSE open Connections → AI & Transcription Providers.',
-      'Paste it into "OpenAI API Key (Whisper & GPT-4o)" and tap Save. Optionally add Anthropic Claude (alternate analysis) or Deepgram (faster transcription).',
+      'Paste it into "OpenAI API Key (Whisper & GPT-4o)" and tap Save, then Test Connection. Optionally add Anthropic Claude (alternate analysis) or Deepgram (faster transcription).',
       'Wait for the "Connected" badge with the masked preview — the full key is never displayed again, never logged and never bundled into the APK.',
       'Start a clipping job. The worker reads the decrypted key from the vault, or falls back to OPENAI_API_KEY on the worker host — no rebuild or restart needed.',
     ],
