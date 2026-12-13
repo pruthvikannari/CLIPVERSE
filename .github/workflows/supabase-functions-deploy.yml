@@ -85,7 +85,7 @@ jobs:
           fi
           for fn in ${{ steps.list.outputs.functions }}; do
             echo "::group::Deploying $fn"
-            supabase functions deploy "$fn" --project-ref "$PROJECT_REF"
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --yes
             echo "::endgroup::"
           done
 
