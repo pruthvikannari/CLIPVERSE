@@ -110,7 +110,7 @@ function AnswerBlock({ answer }: { answer: KnowledgeAnswer }) {
 const WELCOME: ChatMessage = {
   id: nextId(),
   role: 'assistant',
-  text: "I'm the CLIPVERSE Setup Assistant. I can walk you through creating the Supabase database, connecting the app, deploying the worker, or fixing a failed APK build.",
+  text: "I'm the CLIPVERSE Setup Assistant. I can walk you through creating your database from the CLIPVERSE template, connecting the app, or deploying the worker.",
 };
 
 export function SetupAssistant() {

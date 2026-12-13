@@ -10,6 +10,13 @@
  * To teach it a new topic, add an entry here — no other code changes needed.
  */
 
+import {
+  SUPABASE_API_SETTINGS_URL,
+  SUPABASE_NEW_PROJECT_URL,
+  WORKSPACE_TEMPLATE_DEVELOP_RAW_URL,
+  workspaceTemplatePrefillUrl,
+} from '../workspaceTemplate';
+
 export interface KnowledgeAnswer {
   id: string;
   title: string;
@@ -21,34 +28,38 @@ export interface KnowledgeAnswer {
 }
 
 export const OUT_OF_SCOPE_REPLY =
-  "I can only help with CLIPVERSE setup and troubleshooting — things like creating your Supabase database, connecting the app, deploying the worker, or fixing a failed APK build. " +
+  "I can only help with CLIPVERSE setup and troubleshooting — things like creating your database from the CLIPVERSE template, connecting the app, or deploying the worker. " +
   "I can't answer general questions, and I won't share or guess passwords or API keys. Try one of the suggestions below, or ask about a setup step.";
 
 export const GREETING_REPLY =
-  "Hi! I'm the CLIPVERSE Setup Assistant. I walk through Supabase setup, app connection, cloud worker deployment and build problems. What step are you on?";
+  "Hi! I'm the CLIPVERSE Setup Assistant. I walk through creating your database from the template, connecting the app, and cloud worker deployment. What step are you on?";
 
 export const KNOWLEDGE: KnowledgeAnswer[] = [
   {
     id: 'create-supabase-project',
-    title: 'Create the Supabase database',
+    title: 'Create database from template',
     keywords: [
       'create supabase', 'supabase project', 'new project', 'set up supabase', 'setup supabase',
       'database setup', 'create database', 'make database', 'supabase database', 'backend setup',
-      'where do i start', 'get started', 'initial setup', 'first setup',
+      'where do i start', 'get started', 'initial setup', 'first setup', 'template',
+      'create database from template', 'zero cli', 'no cli', 'prefilled sql',
     ],
     summary:
-      'CLIPVERSE stores everything in Supabase (Postgres + Auth + Storage). One project is enough for all users of your deployment.',
+      'One Supabase project per account. The CLIPVERSE template already contains every table, column, trigger, RLS policy and seed row, so there are no migrations to run one by one — open the prefilled SQL Editor link and tap Run.',
     steps: [
-      'Open supabase.com and sign in with GitHub.',
-      'Click "New project", name it clipverse, pick the region closest to your users, and save the database password somewhere safe.',
-      'Wait 1-2 minutes for provisioning.',
-      'Open SQL Editor → New query, paste the contents of supabase/migrations/0001_initial_schema.sql, then run it.',
-      'Repeat with supabase/migrations/0002_public_access_and_admin_controls.sql (public signup, admin revocation, usage stats).',
-      'Repeat with supabase/migrations/0003_free_plan_guardrails.sql (storage quotas, media retention, storage reporting). Run them in this order.',
+      'Open supabase.com, sign in with GitHub, and create a project (name it clipverse, pick the closest region, save the database password).',
+      'Wait 1-2 minutes until the project is ready.',
+      'Tap "Open CLIPVERSE template in SQL Editor" below — the complete template is pre-filled for your selected project.',
+      'Click Run. You should see "Success. No rows returned". Tables, triggers, RLS policies and seed rows are created in this single step.',
       'Go to Project Settings → API and copy the Project URL and the anon public key.',
-      'Paste both into the CLIPVERSE app Setup screen, or add them as GitHub Actions secrets so they are baked into the APK.',
+      'In CLIPVERSE open Connections → Workspace Database, paste both values, then tap Save DB Credentials. The key is encrypted and linked to your account, so on another phone you only log in — no re-entering keys.',
     ],
-    links: [{ label: 'Supabase dashboard', url: 'https://supabase.com/dashboard' }],
+    links: [
+      { label: 'Open CLIPVERSE template in SQL Editor', url: workspaceTemplatePrefillUrl() },
+      { label: 'Create a project', url: SUPABASE_NEW_PROJECT_URL },
+      { label: 'Template SQL file', url: WORKSPACE_TEMPLATE_DEVELOP_RAW_URL },
+      { label: 'Project API settings', url: SUPABASE_API_SETTINGS_URL },
+    ],
   },
   {
     id: 'run-migrations',
@@ -59,9 +70,10 @@ export const KNOWLEDGE: KnowledgeAnswer[] = [
       'initial schema',
     ],
     summary:
-      'Both migration files are idempotent and must run in order. Without 0002, public signup is unsafe and admin tools are missing.',
+      'You no longer need these files: the one-file CLIPVERSE template already contains migrations 0001–0006. Use the migrations only if you want to apply changes by hand on an existing project.',
     steps: [
-      'Supabase dashboard → SQL Editor → New query.',
+      'Preferred: ask "create database from template" and run the prefilled template once — that is the whole schema.',
+      'Legacy/manual alternative: Supabase dashboard → SQL Editor → New query.',
       'Paste all of supabase/migrations/0001_initial_schema.sql and click Run. Expect "Success. No rows returned".',
       'New query again, paste supabase/migrations/0002_public_access_and_admin_controls.sql and Run.',
       'New query again, paste supabase/migrations/0003_free_plan_guardrails.sql and Run. It must run last: it extends a function created by 0002.',
@@ -312,27 +324,6 @@ export const KNOWLEDGE: KnowledgeAnswer[] = [
       label: 'Generate 48 random characters',
       content:
         "openssl rand -base64 48\nsupabase secrets set ENCRYPTION_KEY=\"$(openssl rand -base64 48)\"",
-    },
-  },
-  {
-    id: 'build-apk',
-    title: 'Build and download the APK',
-    keywords: [
-      'apk', 'build apk', 'download apk', 'android build', 'gradle', 'release apk',
-      'debug apk', 'install app', 'github actions', 'workflow', 'artifact',
-    ],
-    summary:
-      'The APK is built in GitHub Actions, not on the phone. Debug builds publish automatically to the debug-latest release.',
-    steps: [
-      'Push to develop (or run the workflow manually from the Actions tab).',
-      'Wait for "Build Android Debug APK" to finish green.',
-      'Download CLIPVERSE-debug-v<version>.apk from Releases → debug-latest, or from the run’s Artifacts.',
-      'On the phone, allow "Install unknown apps" for your browser/file manager, then open the APK.',
-    ],
-    code: {
-      language: 'bash',
-      label: 'From a terminal with GitHub CLI',
-      content: 'gh workflow run android-debug.yml\ngh release download debug-latest --pattern "*.apk"',
     },
   },
   {
@@ -611,7 +602,7 @@ export function findAnswer(rawQuery: string): AssistantMatch {
 }
 
 export function defaultSuggestions(): KnowledgeAnswer[] {
-  return ['create-supabase-project', 'get-api-credentials', 'build-apk']
+  return ['create-supabase-project', 'get-api-credentials']
     .map(id => KNOWLEDGE.find(topic => topic.id === id))
     .filter((topic): topic is KnowledgeAnswer => Boolean(topic));
 }
