@@ -111,6 +111,7 @@ connected, the app opens on **Setup**; after that you get the normal
 - **🏠 Login first, database later**: you are never blocked by a setup wizard. Sign in to CLIPVERSE's central project, then attach your own Supabase project whenever you are ready.
 - **🧩 Create database from template**: the Connections screen stores your project URL + anon key (encrypted, linked to your account) and creates every table, trigger, RLS policy and seed row from one template — either with a prefilled **Open Template in SQL Editor** link or a one-tap install. No CLI, no migration-by-migration setup. The app then signs into an account inside your project so the template's RLS policies apply, and restores that session on any device you sign into ([setup guide](docs/CENTRAL_AUTH_SETUP.md)).
 - **🔒 Live password check**: While creating an account, CLIPVERSE grades the password as you type (**Weak / Medium / Strong**) and ticks off the rules still missing — 8+ characters, lowercase, uppercase, number and symbol — before the account is created.
+- **🧭 Whole-app assistant**: the in-app CLIPVERSE Assistant answers from a curated knowledge base that covers every screen and integration — clipping pipeline, AI/engine/social keys, workspace database, publishing failures, analytics, admin actions, updates and first-time setup. It refuses anything outside the app and never exposes credentials ([app guide](docs/APP_GUIDE.md)).
 - **🔑 Forgot password**: Reset your password from the app — enter your email, receive a reset link, and set a new password (min 8 chars). The app never reveals whether an email exists.
 - **📧 Resend confirmation**: After signup, request a new confirmation email with a 60-second cooldown and daily rate-limit guard.
 - **📉 Auth email rate limit**: Max 10 authentication emails per recipient per rolling 24-hour period (password reset, confirmation, resend). Uses SHA-256 hashed emails — raw addresses are never stored.
@@ -219,7 +220,7 @@ CLIPVERSE/
 
 5. **Detailed setup instructions**:  
    Consult [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for full setup instructions, local development commands, and debugging guidelines.
-   AI provider keys (OpenAI, Claude, Deepgram) for the clipping engine are covered in [docs/AI_KEYS_SETUP.md](docs/AI_KEYS_SETUP.md) — they go in **Connections → AI & Transcription Providers**, never in the APK.
+   AI provider keys (OpenAI, Claude, Deepgram) for the clipping engine are covered in [docs/AI_KEYS_SETUP.md](docs/AI_KEYS_SETUP.md) — they go in **Connections → AI & Transcription Providers**, never in the APK. Every screen and integration is explained in [docs/APP_GUIDE.md](docs/APP_GUIDE.md).
 
 ---
 

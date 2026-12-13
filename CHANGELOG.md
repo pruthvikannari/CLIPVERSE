@@ -13,6 +13,20 @@ _No unreleased changes._
 
 ---
 
+## [0.2.4] - 2026-12-13
+
+### Added
+- **Whole-app knowledge base in the CLIPVERSE Assistant**: the in-app assistant (formerly "Setup Assistant") now knows every screen and integration, not just the initial Supabase setup. New topics cover the app tour and screen map, YouTube/TikTok/Instagram/Facebook connections (scopes, redirect URI, app review, sandbox limits), publishing failures and token expiry, clips/captions/scores and media retention, sources and auto-discovery, gaming mode, jobs stuck pending and worker troubleshooting, analytics and performance scores, account switching and guest recovery, notifications, the workspace data plane, app updates, admin roles and revocation, hook scoring and auto-publish thresholds, and where keys/data are stored.
+- **`docs/APP_GUIDE.md`**: one-page guide to every screen, the clipping pipeline, every configuration location, the order keys are needed in, roles/limits and a common-problems table. Linked from the README.
+- **79 automated tests** (was 46): table-driven routing tests assert that 35 representative questions — from "connect youtube" to "promote someone to admin" — resolve to the correct topic, and off-topic questions still fall through to the refusal.
+
+### Changed
+- **Assistant UI copy**: launcher, welcome message, header and placeholder now say "CLIPVERSE Assistant" and invite questions about any screen. The default suggestions start with the app tour, AI keys, database template and Supabase credentials.
+- **`connect-platforms` topic** no longer owns the bare platform names, so "connect youtube" answers with the YouTube steps instead of the generic OAuth overview.
+- **Version**: `0.2.4` — APK asset `CLIPVERSE-debug-v0.2.4.apk`.
+
+---
+
 ## [0.2.3] - 2026-12-13
 
 ### Fixed

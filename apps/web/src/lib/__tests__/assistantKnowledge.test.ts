@@ -1,27 +1,74 @@
 import { describe, expect, it } from 'vitest';
 import { defaultSuggestions, findAnswer, OUT_OF_SCOPE_REPLY } from '../assistant/knowledge';
 
-describe('setup assistant AI key routing', () => {
-  it('answers "how to configure api key" with AI provider keys', () => {
-    expect(findAnswer('how to configure api key').answer?.id).toBe('ai-provider-keys');
-    expect(findAnswer('where do i paste my openai key').answer?.id).toBe('ai-provider-keys');
-    expect(findAnswer('add my anthropic api key').answer?.id).toBe('ai-provider-keys');
-    expect(findAnswer('clipping engine api key').answer?.id).toBe('ai-provider-keys');
+/**
+ * Regression guard for the whole-app knowledge base: every common question must
+ * land on the right topic, and unrelated questions must stay refused.
+ */
+const CASES: Array<[query: string, topicId: string]> = [
+  // App tour / navigation
+  ['what can the app do', 'app-tour'],
+  ['what does each screen do', 'app-tour'],
+  ['where do i find publishing', 'app-tour'],
+  ['how does the clipping workflow work', 'app-tour'],
+
+  // AI keys and Supabase keys
+  ['how to configure api key', 'ai-provider-keys'],
+  ['where do i paste my openai key', 'ai-provider-keys'],
+  ['add my anthropic api key', 'ai-provider-keys'],
+  ['clipping engine api key', 'ai-provider-keys'],
+  ['where is the supabase anon key', 'get-api-credentials'],
+  ['where do i find the project url', 'get-api-credentials'],
+
+  // Social accounts
+  ['connect youtube', 'connect-youtube'],
+  ['youtube shorts not uploading', 'connect-youtube'],
+  ['connect tiktok', 'connect-tiktok'],
+  ['connect instagram reels', 'connect-instagram-facebook'],
+  ['facebook reels connection failed', 'connect-instagram-facebook'],
+
+  // Pipeline
+  ['clip failed to publish', 'publishing-errors'],
+  ['publishing stuck', 'publishing-errors'],
+  ['where are my clips', 'clips-and-captions'],
+  ['edit caption before publishing', 'clips-and-captions'],
+  ['add a video source', 'sources-discovery'],
+  ['how does gaming mode work', 'sources-discovery'],
+  ['jobs stuck in pending', 'processing-stuck'],
+  ['worker offline', 'processing-stuck'],
+  ['why is analytics empty', 'analytics-scores'],
+  ['auto publish quality threshold', 'ai-intelligence'],
+
+  // Account, notifications, workspace, updates, admin
+  ['switch account', 'account-and-sessions'],
+  ['can i recover a guest account', 'account-and-sessions'],
+  ['turn off notifications', 'notifications'],
+  ['connect my own database', 'workspace-data-plane'],
+  ['how do i update the app', 'app-updates'],
+  ['promote someone to admin', 'admin-roles'],
+  ['who can see my data', 'security-privacy'],
+
+  // Existing setup topics still work
+  ['forgot password', 'password-reset'],
+  ['deploy the worker', 'worker-deploy'],
+  ['apk build failed', 'apk-build-failures'],
+];
+
+describe('setup assistant whole-app knowledge', () => {
+  it.each(CASES)('routes "%s" to %s', (query, topicId) => {
+    expect(findAnswer(query).answer?.id).toBe(topicId);
   });
 
-  it('keeps Supabase key questions on the Supabase topic', () => {
-    expect(findAnswer('where is the supabase anon key').answer?.id).toBe('get-api-credentials');
-    expect(findAnswer('supabase api key').answer?.id).toBe('get-api-credentials');
-    expect(findAnswer('where do i find the project url').answer?.id).toBe('get-api-credentials');
+  it('refuses questions outside the app', () => {
+    expect(findAnswer('who won the football match yesterday').answer).toBeNull();
+    expect(findAnswer('write me a poem about the sea').answer).toBeNull();
+    expect(OUT_OF_SCOPE_REPLY).toContain('CLIPVERSE');
   });
 
-  it('still refuses questions outside the setup scope', () => {
-    const match = findAnswer('who won the football match yesterday');
-    expect(match.answer).toBeNull();
-    expect(OUT_OF_SCOPE_REPLY).toContain('setup and troubleshooting');
-  });
-
-  it('offers the AI key topic as a default suggestion', () => {
-    expect(defaultSuggestions().map(topic => topic.id)).toContain('ai-provider-keys');
+  it('suggests the app tour and AI keys by default', () => {
+    const ids = defaultSuggestions().map(topic => topic.id);
+    expect(ids[0]).toBe('app-tour');
+    expect(ids).toContain('ai-provider-keys');
+    expect(ids).toContain('get-api-credentials');
   });
 });

@@ -110,7 +110,7 @@ function AnswerBlock({ answer }: { answer: KnowledgeAnswer }) {
 const WELCOME: ChatMessage = {
   id: nextId(),
   role: 'assistant',
-  text: "I'm the CLIPVERSE Setup Assistant. I can walk you through creating your database from the CLIPVERSE template, connecting the app, or deploying the worker.",
+  text: "I'm the CLIPVERSE Assistant. I know every screen in the app — clipping, AI keys, social publishing, analytics, settings and setup. What do you need?",
 };
 
 export function SetupAssistant() {
@@ -207,7 +207,7 @@ export function SetupAssistant() {
                   <MessageCircle size={15} className="text-white" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-text-primary font-semibold text-sm leading-tight">Setup Assistant</p>
+                  <p className="text-text-primary font-semibold text-sm leading-tight">CLIPVERSE Assistant</p>
                   <p className="text-text-muted text-[11px] flex items-center gap-1 mt-0.5">
                     <ShieldCheck size={11} className="text-status-success shrink-0" />
                     CLIPVERSE setup &amp; troubleshooting only
@@ -290,7 +290,7 @@ export function SetupAssistant() {
                   ref={inputRef}
                   value={input}
                   onChange={event => setInput(event.target.value)}
-                  placeholder="Ask about setup or troubleshooting…"
+                  placeholder="Ask about any screen or setup step…"
                   className="input-field py-2.5 text-sm"
                   aria-label="Ask a setup question"
                   autoCapitalize="none"
