@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Users, Plus, Shield, User, Ban, Mail, CheckCircle2, AlertCircle,
-  Scissors, Send, Film, RotateCcw, Clock, X, HardDrive
+  Scissors, Send, Film, RotateCcw, Clock, X, HardDrive, Bug
 } from 'lucide-react';
 import {
   PageHeader, Section, Badge, EmptyState, StatCard, LoadingRegion,
@@ -57,6 +57,24 @@ function formatMb(bytes: number): string {
   return `${mb.toFixed(1)} MB`;
 }
 
+interface ProblemReportRow {
+  id: string;
+  ticket_id: string;
+  reporter_name: string;
+  reporter_email: string | null;
+  category: string;
+  request_type: string;
+  summary: string;
+  description: string;
+  app_version: string | null;
+  device_model: string | null;
+  current_screen: string | null;
+  status: 'pending' | 'under_review' | 'in_progress' | 'resolved' | 'rejected';
+  created_at: string;
+}
+
+type AdminTileKey = 'users' | 'active' | 'clips' | 'published';
+
 type PendingAction =
   | { userId: string; email: string; action: 'suspend' | 'reactivate' | 'promote' | 'demote' }
   | null;
@@ -107,18 +125,44 @@ export function UserManagementPage() {
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [isActing, setIsActing] = useState(false);
   const [actionNotice, setActionNotice] = useState<{ type: 'success' | 'warning'; text: string } | null>(null);
+  const [selectedTile, setSelectedTile] = useState<AdminTileKey | null>(null);
+  const [expandedTile, setExpandedTile] = useState<AdminTileKey | null>(null);
+  const [reports, setReports] = useState<ProblemReportRow[]>([]);
 
   const { user } = useAuth();
+
+  function handleTileTap(key: AdminTileKey) {
+    if (selectedTile === key) {
+      setExpandedTile(key);
+    } else {
+      setSelectedTile(key);
+    }
+  }
+
+  async function updateReportStatus(reportId: string, status: ProblemReportRow['status']) {
+    const { error } = await supabase
+      .from('problem_reports')
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq('id', reportId);
+    if (!error) {
+      setReports(prev => prev.map(r => (r.id === reportId ? { ...r, status } : r)));
+    }
+  }
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
     setLoadError(null);
 
-    const [usageRes, totalsRes, storageRes] = await Promise.all([
+    const [usageRes, totalsRes, storageRes, reportsRes] = await Promise.all([
       supabase.rpc('admin_user_usage'),
       supabase.rpc('admin_platform_totals'),
       supabase.rpc('admin_storage_usage'),
+      supabase.from('problem_reports').select('*').order('created_at', { ascending: false }).limit(50),
     ]);
+
+    if (!reportsRes.error && Array.isArray(reportsRes.data)) {
+      setReports(reportsRes.data as ProblemReportRow[]);
+    }
 
     if (usageRes.error) {
       setLoadError(
@@ -247,15 +291,40 @@ export function UserManagementPage() {
         }
       />
 
-      {/* Platform totals */}
+      {/* Platform totals (2-tap interactive tiles) */}
       {isLoading ? (
         <SkeletonStatGrid count={4} accentFirst className="mb-4" />
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-          <StatCard label="Total users" value={totals?.total_users ?? users.length} hint="Registered creators" accent />
-          <StatCard label="Active" value={totals?.active_users ?? users.filter(u => u.is_active).length} hint="May sign in" />
-          <StatCard label="Clips generated" value={totals?.total_clips ?? 0} hint="All creators" />
-          <StatCard label="Published" value={totals?.total_published ?? 0} hint="Live posts" />
+          <StatCard
+            label="Total users"
+            value={totals?.total_users ?? users.length}
+            hint="Registered creators"
+            accent={selectedTile === null}
+            selected={selectedTile === 'users'}
+            onClick={() => handleTileTap('users')}
+          />
+          <StatCard
+            label="Active"
+            value={totals?.active_users ?? users.filter(u => u.is_active).length}
+            hint="May sign in"
+            selected={selectedTile === 'active'}
+            onClick={() => handleTileTap('active')}
+          />
+          <StatCard
+            label="Clips generated"
+            value={totals?.total_clips ?? 0}
+            hint="All creators"
+            selected={selectedTile === 'clips'}
+            onClick={() => handleTileTap('clips')}
+          />
+          <StatCard
+            label="Published"
+            value={totals?.total_published ?? 0}
+            hint="Live posts"
+            selected={selectedTile === 'published'}
+            onClick={() => handleTileTap('published')}
+          />
         </div>
       )}
 
@@ -551,6 +620,129 @@ export function UserManagementPage() {
                 Cancel
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Problem Reports (Admin) */}
+      <Section title={`Problem Reports (${reports.length})`} subtitle="Submitted via Shake-to-Report or Settings">
+        {reports.length === 0 ? (
+          <div className="card-dashed p-6 text-center text-text-secondary text-sm">
+            No problem reports submitted yet.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {reports.map(rep => (
+              <div key={rep.id} className="card p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2 flex-wrap">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-mono text-xs font-bold text-brand-accent">{rep.ticket_id}</span>
+                      <Badge variant={rep.status === 'resolved' ? 'success' : rep.status === 'rejected' ? 'error' : 'warning'}>
+                        {rep.status.replace('_', ' ')}
+                      </Badge>
+                      <span className="text-text-muted text-[11px]">{rep.category} · {rep.request_type}</span>
+                    </div>
+                    <p className="text-text-primary font-semibold text-sm mt-1">{rep.summary}</p>
+                  </div>
+                  <select
+                    value={rep.status}
+                    onChange={e => void updateReportStatus(rep.id, e.target.value as ProblemReportRow['status'])}
+                    className="input-field py-1.5 px-2.5 text-xs w-auto"
+                    aria-label={`Update status for ${rep.ticket_id}`}
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="under_review">Under Review</option>
+                    <option value="in_progress">In Progress</option>
+                    <option value="resolved">Resolved</option>
+                    <option value="rejected">Rejected</option>
+                  </select>
+                </div>
+                <p className="text-text-secondary text-xs leading-relaxed">{rep.description}</p>
+                <p className="text-text-muted text-[11px]">
+                  By {rep.reporter_name}{rep.reporter_email ? ` (${rep.reporter_email})` : ''} · {new Date(rep.created_at).toLocaleString()}
+                  {rep.current_screen ? ` · Screen: ${rep.current_screen}` : ''}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </Section>
+
+      {/* Full-Screen Slide-Up Tile Detail View */}
+      {expandedTile && (
+        <div
+          className="fixed inset-0 z-50 bg-bg-primary flex flex-col animate-fade-in overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Users & Usage details"
+        >
+          <div className="px-5 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-4 border-b border-border-default flex items-start justify-between gap-4 bg-bg-secondary">
+            <div>
+              <span className="label-caps text-brand-accent">
+                {expandedTile === 'users' && 'Total users'}
+                {expandedTile === 'active' && 'Active accounts'}
+                {expandedTile === 'clips' && 'Clips generated'}
+                {expandedTile === 'published' && 'Published posts'}
+              </span>
+              <p className="metric-value text-brand-accent mt-1">
+                {expandedTile === 'users' && (totals?.total_users ?? users.length)}
+                {expandedTile === 'active' && (totals?.active_users ?? users.filter(u => u.is_active).length)}
+                {expandedTile === 'clips' && (totals?.total_clips ?? 0)}
+                {expandedTile === 'published' && (totals?.total_published ?? 0)}
+              </p>
+              <p className="text-text-secondary text-sm mt-1">
+                {expandedTile === 'users' && 'Login method, connected platforms, role & activity'}
+                {expandedTile === 'active' && 'Account access & sign-in status'}
+                {expandedTile === 'clips' && 'Clip output across all creators'}
+                {expandedTile === 'published' && 'Platform distribution across creators'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setExpandedTile(null)}
+              className="w-10 h-10 rounded-full border border-border-strong flex items-center justify-center text-text-secondary hover:text-text-primary shrink-0"
+              aria-label="Close detail view"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <div className="p-5 max-w-3xl mx-auto w-full space-y-3 pb-12">
+            {users.map(u => {
+              const loginMethod = u.email ? (u.email.includes('guest') ? 'Guest' : 'Email / OAuth') : 'Guest';
+              return (
+                <div key={u.user_id} className="card p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-text-primary font-semibold text-sm truncate">
+                        {u.display_name || u.email || 'Unnamed user'}
+                      </p>
+                      <p className="text-text-muted text-xs truncate">{u.email || 'Anonymous guest session'}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <Badge variant={u.role === 'admin' ? 'info' : 'default'}>{u.role}</Badge>
+                      <Badge variant={u.is_active ? 'success' : 'error'}>{u.is_active ? 'Active' : 'Suspended'}</Badge>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
+                    <span className="px-2.5 py-1 rounded-pill bg-bg-elevated border border-border-subtle">
+                      Login: {loginMethod}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-pill bg-bg-elevated border border-border-subtle">
+                      Clips: {u.clips_total}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-pill bg-bg-elevated border border-border-subtle">
+                      Published: {u.published_total}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-pill bg-bg-elevated border border-border-subtle">
+                      Storage: {formatMb(u.storage_bytes || 0)}
+                    </span>
+                  </div>
+                  <PlatformChips user={u} />
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

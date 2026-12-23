@@ -124,7 +124,17 @@ const WELCOME: ChatMessage = {
 
 export function SetupAssistant() {
   const [isOpen, setIsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
+
+  useEffect(() => {
+    const handler = (event: Event) => {
+      const detail = (event as CustomEvent<{ open: boolean }>).detail;
+      setMenuOpen(Boolean(detail?.open));
+    };
+    window.addEventListener('clipverse:menu-sheet', handler);
+    return () => window.removeEventListener('clipverse:menu-sheet', handler);
+  }, []);
   const [input, setInput] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -179,12 +189,12 @@ export function SetupAssistant() {
 
   return (
     <>
-      {/* Launcher */}
+      {/* Launcher (hidden when Menu sheet is open or assistant is open) */}
       <button
         type="button"
         onClick={() => setIsOpen(prev => !prev)}
-        className={`fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:bottom-6 z-40 flex items-center gap-2 rounded-full bg-gradient-brand text-white shadow-glow px-4 py-3 text-sm font-semibold transition-transform active:scale-95 ${
-          isOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'
+        className={`fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:bottom-6 z-40 flex items-center gap-2 rounded-full bg-gradient-brand text-white shadow-glow px-4 py-3 text-sm font-semibold transition-all active:scale-95 ${
+          isOpen || menuOpen ? 'opacity-0 pointer-events-none scale-90' : 'opacity-100'
         }`}
         style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
         aria-label="Open CLIPVERSE setup assistant"

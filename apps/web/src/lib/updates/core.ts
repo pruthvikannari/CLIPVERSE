@@ -111,6 +111,23 @@ function cleanNotes(body?: string | null): string {
   return `${text.slice(0, 417).trimEnd()}…`;
 }
 
+/** Strip technical build/workflow/commit jargon for end-user "What changed" display. */
+export function formatUserFriendlyNotes(notes?: string | null): string {
+  if (!notes) return '';
+  const lines = notes
+    .split('\n')
+    .map(l => l.trim())
+    .filter(l => {
+      if (!l) return false;
+      const lower = l.toLowerCase();
+      if (lower.startsWith('commit') || lower.startsWith('build') || lower.startsWith('workflow')) return false;
+      if (lower.includes('github.com/') || lower.includes('sha:') || /^[0-9a-f]{7,40}$/i.test(l)) return false;
+      return true;
+    })
+    .map(l => l.replace(/^[*-]\s*/, '• ').replace(/\([0-9a-f]{7,40}\)/gi, '').trim());
+  return lines.join('\n').trim();
+}
+
 function parseTime(value?: string | null): number | null {
   if (!value) return null;
   const time = Date.parse(value);

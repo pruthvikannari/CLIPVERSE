@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  LayoutDashboard, Compass, Radio, Scissors, Film, Send,
-  Share2, BarChart2, Brain, Cpu, Bell, Settings, Users,
+  Compass, Radio, Scissors, Film, Send,
+  Share2, BarChart2, Brain, Bell, Settings, Users,
   Link, Menu, X, LogOut, Shield, LayoutGrid,
 } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
@@ -20,7 +20,6 @@ const NAV_ITEMS = [
   { path: '/social-accounts',  label: 'Social Accounts',  icon: Share2 },
   { path: '/analytics',        label: 'Analytics',        icon: BarChart2 },
   { path: '/ai-intelligence',  label: 'AI Intelligence',  icon: Brain },
-  { path: '/engines',          label: 'Clipping Engines', icon: Cpu },
   { path: '/notifications',    label: 'Notifications',    icon: Bell },
   { path: '/connections',      label: 'Connections',      icon: Link },
   { path: '/settings',         label: 'Settings',         icon: Settings },
@@ -35,6 +34,10 @@ const TAB_ITEMS = ['/overview', '/discover', '/jobs', '/clips'];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('clipverse:menu-sheet', { detail: { open: sheetOpen } }));
+  }, [sheetOpen]);
   const { profile, signOut } = useAuth();
   const { unreadCount } = useNotifications();
 
@@ -112,7 +115,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Mobile sheet: "All sections" */}
+      {/* Mobile sheet: "Menu" */}
       <div
         className={clsx(
           'fixed inset-x-0 top-0 z-50 md:hidden transition-transform duration-300 ease-out',
@@ -120,11 +123,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
         role="dialog"
         aria-modal="true"
-        aria-label="All sections"
+        aria-label="Menu"
       >
         <div className="bg-bg-secondary border-b border-border-default rounded-b-[2rem] px-5 pb-6 pt-[calc(1rem+env(safe-area-inset-top,0px))] max-h-[86vh] overflow-y-auto">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="font-display text-2xl font-extrabold tracking-[-0.03em]">All sections</h2>
+            <h2 className="font-display text-2xl font-extrabold tracking-[-0.03em]">Menu</h2>
             <button
               onClick={() => setSheetOpen(false)}
               className="w-10 h-10 rounded-full border border-border-strong flex items-center justify-center text-text-secondary"
@@ -141,8 +144,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 to={path}
                 onClick={() => setSheetOpen(false)}
                 className={({ isActive }) => clsx(
-                  'nav-item text-[15px] font-medium py-3.5',
-                  isActive && 'nav-item-active'
+                  'nav-item text-[15px] font-medium py-3.5 transition-all',
+                  isActive && 'nav-item-active border border-brand-accent/40 shadow-[0_0_20px_-4px_rgba(198,246,60,0.45)]'
                 )}
               >
                 <Icon size={19} strokeWidth={1.8} className="shrink-0" />

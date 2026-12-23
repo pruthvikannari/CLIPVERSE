@@ -7,12 +7,12 @@ import { PageHeader, Section, Badge, StatCard, LoadingRegion, SkeletonCard, Skel
 import { db } from '../lib/db';
 import { supabase } from '../lib/supabase';
 
-/** The vault is the single source of truth for provider keys. */
+/** Free-tier AI providers supported out of the box (no paid API required). */
 const MODEL_PROVIDERS = [
-  { name: 'OpenAI GPT-4o', purpose: 'Highlight detection & hook scoring', keyName: 'openai_api_key' },
-  { name: 'OpenAI Whisper', purpose: 'Speech-to-text & auto captions', keyName: 'openai_api_key' },
-  { name: 'Claude 3.5 Sonnet', purpose: 'Transcript analysis (fallback)', keyName: 'anthropic_api_key' },
-  { name: 'Deepgram', purpose: 'High-speed ASR alternative', keyName: 'deepgram_api_key' },
+  { name: 'Google Gemini 2.5 Flash', purpose: 'Free-tier highlight detection & hook scoring', keyName: 'gemini_api_key' },
+  { name: 'Groq Whisper Large v3', purpose: 'Free-tier ultra-fast speech-to-text & captions', keyName: 'groq_api_key' },
+  { name: 'Hugging Face Inference', purpose: 'Free open-source speech & text models', keyName: 'huggingface_api_key' },
+  { name: 'OpenRouter Free Models', purpose: 'Free-tier transcript & storytelling fallback', keyName: 'openrouter_api_key' },
 ];
 
 /** Features that only become meaningful once there is enough real data. */
@@ -102,19 +102,25 @@ export function AIIntelligencePage() {
     return () => { active = false; };
   }, []);
 
-  const hasOpenAiKey = Boolean(snapshot?.keys.openai_api_key);
+  const hasAnyAiKey = Boolean(
+    snapshot?.keys.gemini_api_key ||
+    snapshot?.keys.groq_api_key ||
+    snapshot?.keys.huggingface_api_key ||
+    snapshot?.keys.openrouter_api_key ||
+    snapshot?.keys.openai_api_key
+  );
   const clipCount = snapshot?.totalClips ?? 0;
   const scoredClips = snapshot?.scoredClips ?? 0;
   const captionRate = clipCount > 0 ? Math.round(((snapshot?.captions ?? 0) / clipCount) * 100) : 0;
   const progress = Math.min(100, Math.round((scoredClips / INSIGHT_THRESHOLD) * 100));
-  const insightReady = scoredClips >= INSIGHT_THRESHOLD && hasOpenAiKey;
+  const insightReady = scoredClips >= INSIGHT_THRESHOLD && hasAnyAiKey;
 
   let statusTone: 'success' | 'warning' | 'info' = 'warning';
-  let statusLabel = 'Waiting for an OpenAI key';
-  if (hasOpenAiKey && scoredClips >= INSIGHT_THRESHOLD) {
+  let statusLabel = 'Waiting for a free AI key';
+  if (hasAnyAiKey && scoredClips >= INSIGHT_THRESHOLD) {
     statusTone = 'success';
     statusLabel = 'Analysis active';
-  } else if (hasOpenAiKey) {
+  } else if (hasAnyAiKey) {
     statusTone = 'info';
     statusLabel = `Waiting for performance data (${scoredClips}/${INSIGHT_THRESHOLD})`;
   }
@@ -203,9 +209,9 @@ export function AIIntelligencePage() {
               </div>
               <div className="mt-4 space-y-2.5">
                 <ReadinessRow
-                  done={hasOpenAiKey}
-                  label="AI provider key saved"
-                  detail={hasOpenAiKey ? 'OpenAI key is connected' : 'Add it in Connections'}
+                  done={hasAnyAiKey}
+                  label="Free AI provider key saved"
+                  detail={hasAnyAiKey ? 'Free AI provider key is connected' : 'Add a free key in Connections'}
                 />
                 <ReadinessRow
                   done={clipCount > 0}

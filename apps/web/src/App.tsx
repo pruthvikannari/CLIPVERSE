@@ -12,6 +12,9 @@ import {
   LoadingRegion, Skeleton, SkeletonStatGrid, SkeletonChart, SkeletonList,
 } from './components/ui';
 import { SetupAssistant } from './components/SetupAssistant';
+import { ReportProblemModal } from './components/ReportProblemModal';
+import { ProfileOnboardingModal } from './components/ProfileOnboardingModal';
+import { subscribeShakeGesture } from './lib/shakeDetector';
 import { LoginPage } from './pages/LoginPage';
 import { SetupPage } from './pages/SetupPage';
 import { OverviewPage } from './pages/OverviewPage';
@@ -23,7 +26,6 @@ import { PublishingPage } from './pages/PublishingPage';
 import { SocialAccountsPage } from './pages/SocialAccountsPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { AIIntelligencePage } from './pages/AIIntelligencePage';
-import { ClippingEnginesPage } from './pages/ClippingEnginesPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { UserManagementPage } from './pages/UserManagementPage';
@@ -143,7 +145,6 @@ function AppRoutes() {
             <Route path="/social-accounts" element={<SocialAccountsPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/ai-intelligence" element={<AIIntelligencePage />} />
-            <Route path="/engines" element={<ClippingEnginesPage />} />
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             {profile?.role === 'admin' && (
@@ -154,6 +155,7 @@ function AppRoutes() {
             </Routes>
             </AppShell>
           </div>
+          <ProfileOnboardingModal />
         </div>
       </NotificationProvider>
     </ErrorBoundary>
@@ -161,6 +163,20 @@ function AppRoutes() {
 }
 
 export default function App() {
+  const [reportOpen, setReportOpen] = useState(false);
+
+  useEffect(() => {
+    const unsubShake = subscribeShakeGesture(() => setReportOpen(true), {
+      isModalOpen: () => reportOpen,
+    });
+    const openHandler = () => setReportOpen(true);
+    window.addEventListener('clipverse:open-report-modal', openHandler);
+    return () => {
+      unsubShake();
+      window.removeEventListener('clipverse:open-report-modal', openHandler);
+    };
+  }, [reportOpen]);
+
   return (
     <BrowserRouter>
       <AuthProvider>
@@ -173,6 +189,7 @@ export default function App() {
           </div>
           {/* Setup guidance must be reachable before login, during setup, and after revocation. */}
           <SetupAssistant />
+          <ReportProblemModal open={reportOpen} onClose={() => setReportOpen(false)} />
         </UpdateProvider>
       </AuthProvider>
     </BrowserRouter>

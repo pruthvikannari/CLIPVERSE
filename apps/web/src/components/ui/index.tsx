@@ -23,6 +23,8 @@ interface StatCardProps {
   hint?: string;
   /** Renders the lime hairline + glow treatment from the design. */
   accent?: boolean;
+  selected?: boolean;
+  onClick?: () => void;
   color?: 'purple' | 'blue' | 'green' | 'orange' | 'red';
 }
 
@@ -33,6 +35,8 @@ export function StatCard({
   trend,
   hint,
   accent = false,
+  selected = false,
+  onClick,
   color = 'purple',
 }: StatCardProps) {
   const tint = {
@@ -43,15 +47,26 @@ export function StatCard({
     red: 'text-status-error',
   }[color];
 
+  const Tag = onClick ? 'button' : 'div';
+
   return (
-    <div className={cn('p-4 sm:p-5 flex flex-col gap-3', accent ? 'card-accent' : 'card')}>
-      <div className="flex items-start justify-between gap-2">
-        <span className="label-caps">{label}</span>
-        {icon && <span className={cn('shrink-0 opacity-70', tint)}>{icon}</span>}
+    <Tag
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      className={cn(
+        'p-4 sm:p-5 flex flex-col gap-3 text-left w-full transition-all duration-200',
+        accent || selected ? 'card-accent' : 'card',
+        selected && 'ring-1 ring-brand-accent/60 shadow-[0_0_24px_-4px_rgba(198,246,60,0.45)] scale-[1.01]',
+        onClick && 'cursor-pointer active:scale-[0.98]'
+      )}
+    >
+      <div className="flex items-start justify-between gap-2 w-full">
+        <span className="label-caps leading-snug">{label}</span>
+        {icon && <span className={cn('shrink-0 opacity-80 pt-0.5', tint)}>{icon}</span>}
       </div>
 
-      <div className="mt-auto">
-        <p className={cn('metric-value', accent && 'text-brand-accent')}>{value}</p>
+      <div className="mt-auto w-full">
+        <p className={cn('metric-value', (accent || selected) && 'text-brand-accent')}>{value}</p>
         {hint && <p className="text-text-muted text-[13px] leading-snug mt-2">{hint}</p>}
         {trend && (
           <p className={cn('text-xs mt-2 font-medium', trend.value >= 0 ? 'text-status-success' : 'text-status-error')}>
@@ -59,7 +74,7 @@ export function StatCard({
           </p>
         )}
       </div>
-    </div>
+    </Tag>
   );
 }
 
@@ -71,14 +86,14 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, subtitle, action }: PageHeaderProps) {
   return (
-    <div className="flex items-start justify-between gap-4 mb-6">
-      <div className="min-w-0">
-        <h1 className="display-text text-[2rem] sm:text-[2.5rem] text-text-primary">{title}</h1>
-        {subtitle && (
-          <p className="text-text-secondary text-[15px] leading-relaxed mt-2 max-w-2xl">{subtitle}</p>
-        )}
+    <div className="mb-6">
+      <div className="flex items-start justify-between gap-3">
+        <h1 className="display-text text-[2rem] sm:text-[2.5rem] text-text-primary min-w-0">{title}</h1>
+        {action && <div className="shrink-0 pt-1">{action}</div>}
       </div>
-      {action && <div className="shrink-0 pt-1">{action}</div>}
+      {subtitle && (
+        <p className="text-text-secondary text-[15px] leading-relaxed mt-2 max-w-2xl">{subtitle}</p>
+      )}
     </div>
   );
 }

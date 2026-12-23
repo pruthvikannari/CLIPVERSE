@@ -22,7 +22,7 @@ interface CredentialGuide {
 interface ConnectionField {
   key: string;
   label: string;
-  category: 'backend' | 'ai' | 'engines' | 'social';
+  category: 'backend' | 'ai' | 'social';
   placeholder: string;
   isSecret: boolean;
   storageType: 'client_local' | 'backend_vault';
@@ -30,58 +30,6 @@ interface ConnectionField {
 }
 
 const CONNECTION_FIELDS: ConnectionField[] = [
-  {
-    key: 'supabase_url',
-    label: 'Supabase Project URL',
-    category: 'backend',
-    placeholder: 'https://your-project-id.supabase.co',
-    isSecret: false,
-    storageType: 'client_local',
-    guide: {
-      title: 'Supabase Project URL',
-      whatItIs: 'The unique API endpoint address for your CLIPVERSE cloud database and authentication server.',
-      whereToGet: 'Supabase Dashboard → Select your project → Project Settings (gear icon) → API → Project URL.',
-      steps: [
-        'Log in at supabase.com and open your CLIPVERSE project.',
-        'Tap Settings (bottom-left gear icon) → API.',
-        'Copy the URL listed under "Project URL" (starts with https://).',
-        'Paste it here and tap Save & Test.',
-      ],
-      permissionsNeeded: ['Public project endpoint — safe for mobile client connection.'],
-      troubleshooting: [
-        'Ensure it begins with https:// and ends with .supabase.co (no trailing slash).',
-        'If Test Connection fails, verify your Supabase project is not paused in the dashboard.',
-      ],
-      docsUrl: 'https://supabase.com/docs/guides/api',
-      docsLabel: 'Supabase API Docs',
-    },
-  },
-  {
-    key: 'supabase_anon_key',
-    label: 'Supabase Anon / Publishable Key',
-    category: 'backend',
-    placeholder: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
-    isSecret: true,
-    storageType: 'client_local',
-    guide: {
-      title: 'Supabase Anon / Publishable Key',
-      whatItIs: 'The public client key that lets the Android app talk to Supabase under Row Level Security (RLS) protection.',
-      whereToGet: 'Supabase Dashboard → Project Settings → API → Project API keys → anon / public.',
-      steps: [
-        'Open your project in supabase.com.',
-        'Go to Project Settings → API.',
-        'Locate "Project API keys" and copy the "anon" (public) key.',
-        'NEVER paste your "service_role" key here — keep service_role strictly in backend Edge Function secrets.',
-      ],
-      permissionsNeeded: ['Enforces PostgreSQL Row Level Security automatically per signed-in user.'],
-      troubleshooting: [
-        'Do not use the service_role secret key in the mobile app.',
-        '401 Unauthorized on test usually means a truncated or incorrect key.',
-      ],
-      docsUrl: 'https://supabase.com/docs/guides/api/api-keys',
-      docsLabel: 'Supabase API Keys Guide',
-    },
-  },
   {
     key: 'worker_webhook_url',
     label: 'Cloud Worker Endpoint URL',
@@ -108,124 +56,98 @@ const CONNECTION_FIELDS: ConnectionField[] = [
     },
   },
   {
-    key: 'openai_api_key',
-    label: 'OpenAI API Key (Whisper & GPT-4o)',
+    key: 'gemini_api_key',
+    label: 'Google Gemini API Key (Free Tier)',
     category: 'ai',
-    placeholder: 'sk-proj-...',
+    placeholder: 'AIzaSy...',
     isSecret: true,
     storageType: 'backend_vault',
     guide: {
-      title: 'OpenAI API Key',
-      whatItIs: 'Secret key used by the cloud worker to transcribe audio (Whisper) and detect viral hooks (GPT-4o).',
-      whereToGet: 'platform.openai.com → API Keys → Create new secret key.',
+      title: 'Google Gemini API Key (Free)',
+      whatItIs: 'Free-tier AI key for highlight detection, hook scoring, and caption generation using Gemini Flash.',
+      whereToGet: 'aistudio.google.com → Get API key → Create API key.',
       steps: [
-        'Sign in to platform.openai.com.',
-        'Go to Dashboard → API keys.',
-        'Click "Create new secret key", name it "CLIPVERSE-Worker", and copy it immediately.',
-        'Save it here — it is encrypted and stored strictly in your backend vault.',
+        'Sign in to Google AI Studio (aistudio.google.com) with your Google account.',
+        'Click "Get API key" → "Create API key".',
+        'Copy the key and paste it here — no credit card required for the free tier.',
       ],
-      permissionsNeeded: ['Model permissions: gpt-4o, gpt-4o-mini, whisper-1. Billing credit balance required.'],
+      permissionsNeeded: ['Free tier access to Gemini 2.5 Flash / 2.0 Flash.'],
       troubleshooting: [
-        '429 Insufficient Quota: Add billing credits in OpenAI Billing settings.',
-        '401 Invalid API Key: Ensure no extra spaces were copied and the key has not been revoked.',
+        'If rate-limited on free tier, wait a few seconds or pair with Groq.',
       ],
-      docsUrl: 'https://platform.openai.com/api-keys',
-      docsLabel: 'OpenAI API Keys',
+      docsUrl: 'https://aistudio.google.com/apikey',
+      docsLabel: 'Google AI Studio',
     },
   },
   {
-    key: 'anthropic_api_key',
-    label: 'Anthropic Claude API Key (Optional)',
+    key: 'groq_api_key',
+    label: 'Groq API Key (Free Whisper & Llama 3.3)',
     category: 'ai',
-    placeholder: 'sk-ant-...',
+    placeholder: 'gsk_...',
     isSecret: true,
     storageType: 'backend_vault',
     guide: {
-      title: 'Anthropic Claude API Key',
-      whatItIs: 'Fallback/alternative LLM key for deep transcript storytelling & highlight analysis.',
-      whereToGet: 'console.anthropic.com → API Keys → Create Key.',
+      title: 'Groq API Key (Free)',
+      whatItIs: 'Ultra-fast free-tier AI API for Whisper speech-to-text captions and Llama 3.3 highlight analysis.',
+      whereToGet: 'console.groq.com → API Keys → Create API Key.',
       steps: [
-        'Sign in at console.anthropic.com.',
-        'Navigate to Settings → API Keys.',
-        'Click "Create Key" and paste it here.',
+        'Sign in at console.groq.com (free, no credit card needed).',
+        'Open API Keys → Create API Key.',
+        'Copy and paste the gsk_... key here.',
       ],
-      permissionsNeeded: ['Access to Claude 3.5 Sonnet / Haiku messages API.'],
+      permissionsNeeded: ['Free tier access to whisper-large-v3 and llama-3.3-70b-versatile.'],
       troubleshooting: [
-        'Verify your Anthropic organization has active API credits.',
+        'Ensure the key starts with gsk_ and has no extra spaces.',
       ],
-      docsUrl: 'https://docs.anthropic.com/en/api/getting-started',
-      docsLabel: 'Anthropic API Docs',
+      docsUrl: 'https://console.groq.com/keys',
+      docsLabel: 'Groq Console',
     },
   },
   {
-    key: 'deepgram_api_key',
-    label: 'Deepgram API Key (Optional Fast ASR)',
+    key: 'huggingface_api_key',
+    label: 'Hugging Face Token (Free Inference)',
     category: 'ai',
-    placeholder: 'dg_...',
+    placeholder: 'hf_...',
     isSecret: true,
     storageType: 'backend_vault',
     guide: {
-      title: 'Deepgram API Key',
-      whatItIs: 'High-speed speech-to-text API with accurate word-level timestamps and speaker diarization.',
-      whereToGet: 'console.deepgram.com → Project → API Keys → Create a New API Key.',
+      title: 'Hugging Face Access Token (Free)',
+      whatItIs: 'Free serverless inference API for open-source speech and text models.',
+      whereToGet: 'huggingface.co → Settings → Access Tokens → Create new token.',
       steps: [
-        'Sign in at console.deepgram.com.',
-        'Select your project and click "API Keys".',
-        'Create a key with "Member" or "Usage" scope and paste it here.',
+        'Sign in at huggingface.co.',
+        'Go to Settings → Access Tokens and create a Read / Inference token.',
+        'Paste the hf_... token here.',
       ],
-      permissionsNeeded: ['Scope: usage:write for Nova-2 transcription.'],
+      permissionsNeeded: ['Inference Providers / Read scope.'],
       troubleshooting: [
-        'Ensure the key has permission to call /v1/listen.',
+        'Some models take a few seconds to warm up on the free tier.',
       ],
-      docsUrl: 'https://developers.deepgram.com/docs',
-      docsLabel: 'Deepgram Docs',
+      docsUrl: 'https://huggingface.co/settings/tokens',
+      docsLabel: 'Hugging Face Tokens',
     },
   },
   {
-    key: 'openshorts_api_key',
-    label: 'OpenShorts API Key',
-    category: 'engines',
-    placeholder: 'Enter OpenShorts key (if API access granted)',
+    key: 'openrouter_api_key',
+    label: 'OpenRouter API Key (Free Models)',
+    category: 'ai',
+    placeholder: 'sk-or-v1-...',
     isSecret: true,
     storageType: 'backend_vault',
     guide: {
-      title: 'OpenShorts API Key',
-      whatItIs: 'Optional external clipping provider adapter credential.',
-      whereToGet: 'OpenShorts account settings (only if your plan includes API access).',
+      title: 'OpenRouter API Key (Free Models)',
+      whatItIs: 'Single free-tier key giving access to multiple free `:free` LLMs for transcript analysis.',
+      whereToGet: 'openrouter.ai → Keys → Create Key.',
       steps: [
-        'Check your OpenShorts plan to confirm automated API access is enabled.',
-        'Generate an API token from your OpenShorts developer portal.',
-        'If your plan is web-only, leave this blank and use CLIPVERSE built-in FFmpeg + OpenAI engine.',
+        'Sign in at openrouter.ai.',
+        'Open Keys → Create Key and paste it here.',
       ],
-      permissionsNeeded: ['Commercial API access plan on OpenShorts.'],
+      permissionsNeeded: ['Free models (:free suffix) require no paid balance.'],
       troubleshooting: [
-        'If OpenShorts has no public API on your tier, mark it disabled in Clipping Engines.',
+        'Make sure your chosen model uses a :free variant.',
       ],
-      docsUrl: 'https://openshorts.ai',
-      docsLabel: 'OpenShorts Portal',
-    },
-  },
-  {
-    key: 'clipsdk_api_key',
-    label: 'ClipSDK API Key',
-    category: 'engines',
-    placeholder: 'Enter ClipSDK key (if API access granted)',
-    isSecret: true,
-    storageType: 'backend_vault',
-    guide: {
-      title: 'ClipSDK API Key',
-      whatItIs: 'Optional third-party ClipSDK video segmentation credential.',
-      whereToGet: 'ClipSDK Developer Dashboard → API Credentials.',
-      steps: [
-        'Log in to your ClipSDK developer console.',
-        'Copy your production API key and paste it here.',
-      ],
-      permissionsNeeded: ['Active ClipSDK developer subscription.'],
-      troubleshooting: [
-        'Verify region endpoint and active quota in ClipSDK dashboard.',
-      ],
-      docsUrl: 'https://clipsdk.com',
-      docsLabel: 'ClipSDK Portal',
+      docsUrl: 'https://openrouter.ai/keys',
+      docsLabel: 'OpenRouter Keys',
     },
   },
   {
@@ -335,9 +257,8 @@ const CONNECTION_FIELDS: ConnectionField[] = [
 ];
 
 const CATEGORY_META = {
-  backend: { title: 'Backend & Database', icon: <Database size={16} className="text-brand-accent-soft" /> },
-  ai:      { title: 'AI & Transcription Providers', icon: <Brain size={16} className="text-brand-blue" /> },
-  engines: { title: 'Clipping Engines', icon: <Cpu size={16} className="text-brand-cyan" /> },
+  backend: { title: 'Cloud Worker', icon: <Database size={16} className="text-brand-accent-soft" /> },
+  ai:      { title: 'Free AI & Transcription APIs', icon: <Brain size={16} className="text-brand-blue" /> },
   social:  { title: 'Social Media Publishing APIs', icon: <Share2 size={16} className="text-brand-pink" /> },
 };
 
@@ -372,15 +293,6 @@ export function ConnectionsPage() {
     const supa = getSupabaseConfig();
     const initialValues: Record<string, string> = {};
     const initialStatuses: typeof statuses = {};
-
-    if (supa.url) {
-      initialValues['supabase_url'] = supa.url;
-      initialStatuses['supabase_url'] = { connected: supa.isConfigured };
-    }
-    if (supa.anonKey) {
-      initialValues['supabase_anon_key'] = supa.anonKey;
-      initialStatuses['supabase_anon_key'] = { connected: supa.isConfigured };
-    }
 
     // Fetch backend vault statuses if Supabase is connected
     if (supa.isConfigured) {
@@ -617,11 +529,11 @@ export function ConnectionsPage() {
                 const canEdit = isAdmin || field.storageType === 'client_local';
 
                 return (
-                  <div key={field.key} className="card p-4">
-                    {/* Header Row */}
-                    <div className="flex items-center justify-between gap-2 mb-2.5">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-text-primary text-sm font-semibold truncate">{field.label}</span>
+                  <div key={field.key} className="card p-5 space-y-3">
+                    {/* Header Row — wraps cleanly so full API names are never truncated */}
+                    <div className="flex items-start justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <span className="text-text-primary text-sm font-semibold break-words leading-snug">{field.label}</span>
                         <button
                           type="button"
                           onClick={() => setActiveGuide(field)}

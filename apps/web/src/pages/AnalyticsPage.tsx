@@ -1,16 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { BarChart2, Eye, Heart, Share, AlertCircle } from 'lucide-react';
+import { BarChart2, Eye, Heart, Share, AlertCircle, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import {
   PageHeader, StatCard, Section, EmptyState, LoadingRegion,
   Skeleton, SkeletonStatGrid, SkeletonChart,
 } from '../components/ui';
+import { PlatformIcon } from '../components/brand/PlatformIcon';
 import {
   CHART_AXIS, CHART_LEGEND_STYLE, CHART_PALETTE, CHART_SERIES,
   CHART_TOOLTIP_LABEL_STYLE, CHART_TOOLTIP_STYLE,
 } from '../lib/chartTheme';
 import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend
 } from 'recharts';
 
@@ -35,6 +36,8 @@ const PLATFORM_LABELS: Record<string, string> = {
 };
 
 
+type AnalyticsTileKey = 'views' | 'published' | 'engagement' | 'shares';
+
 export function AnalyticsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [totalViews, setTotalViews] = useState(0);
@@ -43,6 +46,16 @@ export function AnalyticsPage() {
   const [totalPublished, setTotalPublished] = useState(0);
   const [platformStats, setPlatformStats] = useState<PlatformStat[]>([]);
   const [weeklyData, setWeeklyData] = useState<DayMetric[]>([]);
+  const [selectedTile, setSelectedTile] = useState<AnalyticsTileKey | null>(null);
+  const [expandedTile, setExpandedTile] = useState<AnalyticsTileKey | null>(null);
+
+  function handleTileTap(key: AnalyticsTileKey) {
+    if (selectedTile === key) {
+      setExpandedTile(key);
+    } else {
+      setSelectedTile(key);
+    }
+  }
 
   useEffect(() => {
     async function loadAnalytics() {
@@ -162,10 +175,39 @@ export function AnalyticsPage() {
       ) : (
         <div className="animate-fade-in">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-            <StatCard label="Total Views" value={totalViews.toLocaleString()} icon={<Eye size={16} />} color="purple" />
-            <StatCard label="Published Clips" value={totalPublished} icon={<BarChart2 size={16} />} color="blue" />
-            <StatCard label="Engagement Rate" value={`${avgEngagement}%`} icon={<Heart size={16} />} color="orange" />
-            <StatCard label="Share Rate" value={`${shareRate}%`} icon={<Share size={16} />} color="green" />
+            <StatCard
+              label="Total Views"
+              value={totalViews.toLocaleString()}
+              icon={<Eye size={16} />}
+              color="purple"
+              accent={selectedTile === null}
+              selected={selectedTile === 'views'}
+              onClick={() => handleTileTap('views')}
+            />
+            <StatCard
+              label="Published Clips"
+              value={totalPublished}
+              icon={<BarChart2 size={16} />}
+              color="blue"
+              selected={selectedTile === 'published'}
+              onClick={() => handleTileTap('published')}
+            />
+            <StatCard
+              label="Engagement Rate"
+              value={`${avgEngagement}%`}
+              icon={<Heart size={16} />}
+              color="orange"
+              selected={selectedTile === 'engagement'}
+              onClick={() => handleTileTap('engagement')}
+            />
+            <StatCard
+              label="Share Rate"
+              value={`${shareRate}%`}
+              icon={<Share size={16} />}
+              color="green"
+              selected={selectedTile === 'shares'}
+              onClick={() => handleTileTap('shares')}
+            />
           </div>
 
           {totalViews === 0 && totalPublished === 0 && (
@@ -179,11 +221,12 @@ export function AnalyticsPage() {
 
           {/* Weekly Views Chart */}
           <Section title="Weekly Views & Engagement" subtitle="Last 7 days">
-            <div className="card p-4">
-              <ResponsiveContainer width="100%" height={180}>
-                <BarChart data={weeklyData} barSize={12}>
-                  <XAxis dataKey="day" stroke={CHART_AXIS} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <YAxis stroke={CHART_AXIS} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
+            <div className="card p-4 sm:p-5">
+              <ResponsiveContainer width="100%" height={190}>
+                <BarChart data={weeklyData} barSize={12} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                  <CartesianGrid stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="day" interval={0} stroke={CHART_AXIS} tick={{ fontSize: 11, fill: CHART_AXIS }} axisLine={false} tickLine={false} />
+                  <YAxis stroke={CHART_AXIS} tick={{ fontSize: 11, fill: CHART_AXIS }} axisLine={false} tickLine={false} allowDecimals={false} width={28} />
                   <Tooltip contentStyle={CHART_TOOLTIP_STYLE} labelStyle={CHART_TOOLTIP_LABEL_STYLE} />
                   <Bar dataKey="views" fill={CHART_SERIES.views} radius={[4, 4, 0, 0]} name="Views" />
                   <Bar dataKey="engagement" fill={CHART_SERIES.engagement} radius={[4, 4, 0, 0]} name="Engagement" />
@@ -192,30 +235,39 @@ export function AnalyticsPage() {
             </div>
           </Section>
 
-          {/* Platform Breakdown */}
-          <Section title="Platform Breakdown">
-            <div className="card p-4">
-              <div className="space-y-3">
-                {platformStats.map(platform => {
-                  const maxViews = Math.max(1, ...platformStats.map(p => p.views));
-                  const pct = (platform.views / maxViews) * 100;
-                  return (
-                    <div key={platform.name}>
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-text-secondary text-sm">{platform.name}</span>
-                        <div className="flex items-center gap-3 text-xs">
-                          <span className="text-text-muted">{platform.clips} clips</span>
-                          <span className="text-text-primary font-semibold">{platform.views.toLocaleString()} views</span>
-                          <span className="text-status-success">{platform.engagement}% eng.</span>
+          {/* Platform Breakdown (Bigger & More Detailed) */}
+          <Section title="Platform Breakdown" subtitle="Clips, reach & engagement by network">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {platformStats.map(platform => {
+                const maxViews = Math.max(1, ...platformStats.map(p => p.views));
+                const pct = (platform.views / maxViews) * 100;
+                const keyMap: Record<string, string> = {
+                  'YT Shorts': 'youtube_shorts',
+                  'TikTok': 'tiktok',
+                  'IG Reels': 'instagram_reels',
+                  'FB Reels': 'facebook_reels',
+                };
+                return (
+                  <div key={platform.name} className="card p-5 space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-bg-elevated flex items-center justify-center shrink-0">
+                          <PlatformIcon platform={keyMap[platform.name] || 'youtube_shorts'} size={18} />
                         </div>
+                        <span className="text-text-primary font-semibold text-sm">{platform.name}</span>
                       </div>
-                      <div className="h-2 bg-bg-elevated rounded-full overflow-hidden">
-                        <div className="h-full bg-gradient-brand rounded-full transition-all" style={{ width: `${pct}%` }} />
-                      </div>
+                      <span className="text-status-success text-xs font-semibold">{platform.engagement}% eng.</span>
                     </div>
-                  );
-                })}
-              </div>
+                    <div className="flex items-center justify-between text-xs text-text-secondary">
+                      <span>{platform.clips} {platform.clips === 1 ? 'clip' : 'clips'} published</span>
+                      <span className="text-text-primary font-semibold">{platform.views.toLocaleString()} views</span>
+                    </div>
+                    <div className="h-2 bg-bg-elevated rounded-full overflow-hidden">
+                      <div className="h-full bg-gradient-brand rounded-full transition-all" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </Section>
 
@@ -244,6 +296,56 @@ export function AnalyticsPage() {
               </div>
             )}
           </Section>
+        </div>
+      )}
+
+      {/* Full-Screen Slide-Up Tile Detail View */}
+      {expandedTile && (
+        <div
+          className="fixed inset-0 z-50 bg-bg-primary flex flex-col animate-fade-in overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Analytics detail"
+        >
+          <div className="px-5 pt-[calc(1rem+env(safe-area-inset-top,0px))] pb-4 border-b border-border-default flex items-start justify-between gap-4 bg-bg-secondary">
+            <div>
+              <span className="label-caps text-brand-accent">
+                {expandedTile === 'views' && 'Total Views'}
+                {expandedTile === 'published' && 'Published Clips'}
+                {expandedTile === 'engagement' && 'Engagement Rate'}
+                {expandedTile === 'shares' && 'Share Rate'}
+              </span>
+              <p className="metric-value text-brand-accent mt-1">
+                {expandedTile === 'views' && totalViews.toLocaleString()}
+                {expandedTile === 'published' && totalPublished}
+                {expandedTile === 'engagement' && `${avgEngagement}%`}
+                {expandedTile === 'shares' && `${shareRate}%`}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setExpandedTile(null)}
+              className="w-10 h-10 rounded-full border border-border-strong flex items-center justify-center text-text-secondary hover:text-text-primary shrink-0"
+              aria-label="Close detail view"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <div className="p-5 max-w-3xl mx-auto w-full space-y-5 pb-12">
+            <div className="card p-5">
+              <h3 className="label-caps text-text-secondary mb-4">Last 7 Days</h3>
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={weeklyData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+                  <CartesianGrid stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="day" interval={0} stroke={CHART_AXIS} tick={{ fontSize: 11, fill: CHART_AXIS }} axisLine={false} tickLine={false} />
+                  <YAxis stroke={CHART_AXIS} tick={{ fontSize: 11, fill: CHART_AXIS }} axisLine={false} tickLine={false} allowDecimals={false} width={28} />
+                  <Tooltip contentStyle={CHART_TOOLTIP_STYLE} labelStyle={CHART_TOOLTIP_LABEL_STYLE} />
+                  <Bar dataKey={expandedTile === 'engagement' ? 'engagement' : 'views'} fill={CHART_SERIES.views} radius={[6, 6, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
         </div>
       )}
     </div>
