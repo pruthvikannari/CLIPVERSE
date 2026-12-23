@@ -4,6 +4,14 @@ import {
   Scissors, Send, Film, RotateCcw, Clock, X, HardDrive, Bug
 } from 'lucide-react';
 import {
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
+  PieChart, Pie, Cell, Legend,
+} from 'recharts';
+import {
+  CHART_AXIS, CHART_LEGEND_STYLE, CHART_PALETTE, CHART_SERIES,
+  CHART_TOOLTIP_LABEL_STYLE, CHART_TOOLTIP_STYLE,
+} from '../lib/chartTheme';
+import {
   PageHeader, Section, Badge, EmptyState, StatCard, LoadingRegion,
   SkeletonStatGrid, SkeletonList,
 } from '../components/ui';
@@ -128,6 +136,7 @@ export function UserManagementPage() {
   const [selectedTile, setSelectedTile] = useState<AdminTileKey | null>(null);
   const [expandedTile, setExpandedTile] = useState<AdminTileKey | null>(null);
   const [reports, setReports] = useState<ProblemReportRow[]>([]);
+  const [demographics, setDemographics] = useState<Array<{ age: number | null; gender: string | null }>>([]);
 
   const { user } = useAuth();
 
@@ -153,15 +162,19 @@ export function UserManagementPage() {
     setIsLoading(true);
     setLoadError(null);
 
-    const [usageRes, totalsRes, storageRes, reportsRes] = await Promise.all([
+    const [usageRes, totalsRes, storageRes, reportsRes, demoRes] = await Promise.all([
       supabase.rpc('admin_user_usage'),
       supabase.rpc('admin_platform_totals'),
       supabase.rpc('admin_storage_usage'),
       supabase.from('problem_reports').select('*').order('created_at', { ascending: false }).limit(50),
+      supabase.from('profiles').select('age, gender'),
     ]);
 
     if (!reportsRes.error && Array.isArray(reportsRes.data)) {
       setReports(reportsRes.data as ProblemReportRow[]);
+    }
+    if (!demoRes.error && Array.isArray(demoRes.data)) {
+      setDemographics(demoRes.data as Array<{ age: number | null; gender: string | null }>);
     }
 
     if (usageRes.error) {
@@ -622,6 +635,65 @@ export function UserManagementPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* User Demographics: Age & Gender Charts */}
+      {!isLoading && (
+        <Section title="Account Demographics" subtitle="Age groups and gender distribution across accounts">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="card p-4 sm:p-5">
+              <p className="label-caps text-text-secondary mb-3">Accounts by Age Group</p>
+              <ResponsiveContainer width="100%" height={200}>
+                <BarChart
+                  data={[
+                    { group: '13–17', count: demographics.filter(d => d.age !== null && d.age >= 13 && d.age <= 17).length },
+                    { group: '18–24', count: demographics.filter(d => d.age !== null && d.age >= 18 && d.age <= 24).length },
+                    { group: '25–34', count: demographics.filter(d => d.age !== null && d.age >= 25 && d.age <= 34).length },
+                    { group: '35–44', count: demographics.filter(d => d.age !== null && d.age >= 35 && d.age <= 44).length },
+                    { group: '45+', count: demographics.filter(d => d.age !== null && d.age >= 45).length },
+                    { group: 'Unset', count: demographics.filter(d => d.age === null).length },
+                  ]}
+                  margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
+                >
+                  <CartesianGrid stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="group" interval={0} stroke={CHART_AXIS} tick={{ fontSize: 11, fill: CHART_AXIS }} axisLine={false} tickLine={false} />
+                  <YAxis stroke={CHART_AXIS} tick={{ fontSize: 11, fill: CHART_AXIS }} axisLine={false} tickLine={false} allowDecimals={false} width={28} />
+                  <Tooltip contentStyle={CHART_TOOLTIP_STYLE} labelStyle={CHART_TOOLTIP_LABEL_STYLE} />
+                  <Bar dataKey="count" fill={CHART_SERIES.clips} radius={[6, 6, 0, 0]} name="Accounts" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="card p-4 sm:p-5">
+              <p className="label-caps text-text-secondary mb-3">Accounts by Gender</p>
+              <ResponsiveContainer width="100%" height={200}>
+                <PieChart>
+                  <Pie
+                    data={[
+                      { name: 'Male', value: demographics.filter(d => d.gender === 'Male').length },
+                      { name: 'Female', value: demographics.filter(d => d.gender === 'Female').length },
+                      { name: 'Non-binary', value: demographics.filter(d => d.gender === 'Non-binary').length },
+                      { name: 'Prefer not to say', value: demographics.filter(d => d.gender === 'Prefer not to say').length },
+                      { name: 'Unset', value: demographics.filter(d => !d.gender).length },
+                    ].filter(entry => entry.value > 0)}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={45}
+                    outerRadius={72}
+                    paddingAngle={4}
+                    dataKey="value"
+                  >
+                    {CHART_PALETTE.map((color, idx) => (
+                      <Cell key={idx} fill={color} />
+                    ))}
+                  </Pie>
+                  <Legend iconType="circle" iconSize={8} formatter={val => <span style={CHART_LEGEND_STYLE}>{val}</span>} />
+                  <Tooltip contentStyle={CHART_TOOLTIP_STYLE} labelStyle={CHART_TOOLTIP_LABEL_STYLE} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </Section>
       )}
 
       {/* Problem Reports (Admin) */}

@@ -10,6 +10,7 @@ export function ProfileOnboardingModal() {
   const { user, profile, isGuest, refreshProfile } = useAuth();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [age, setAge] = useState('');
   const [gender, setGender] = useState<string>('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +36,11 @@ export function ProfileOnboardingModal() {
       setError('Please enter both your first name and last name.');
       return;
     }
+    const parsedAge = Number(age);
+    if (!Number.isInteger(parsedAge) || parsedAge <= 12 || parsedAge > 120) {
+      setError('Please enter a valid age greater than 12 years.');
+      return;
+    }
     if (!gender) {
       setError('Please select your gender.');
       return;
@@ -49,6 +55,7 @@ export function ProfileOnboardingModal() {
         data: {
           first_name: firstName.trim(),
           last_name: lastName.trim(),
+          age: parsedAge,
           gender,
           full_name: fullName,
         },
@@ -60,6 +67,7 @@ export function ProfileOnboardingModal() {
           display_name: fullName,
           first_name: firstName.trim(),
           last_name: lastName.trim(),
+          age: parsedAge,
           gender,
         })
         .eq('id', user!.id);
@@ -112,7 +120,7 @@ export function ProfileOnboardingModal() {
               required
               value={firstName}
               onChange={e => setFirstName(e.target.value)}
-              placeholder="e.g. Pruthvi"
+              placeholder="First name"
               className="input-field py-2.5 text-sm"
             />
           </div>
@@ -123,10 +131,24 @@ export function ProfileOnboardingModal() {
               required
               value={lastName}
               onChange={e => setLastName(e.target.value)}
-              placeholder="e.g. Kannari"
+              placeholder="Last name"
               className="input-field py-2.5 text-sm"
             />
           </div>
+        </div>
+
+        <div>
+          <label className="label-caps block mb-1.5">Age (13+) *</label>
+          <input
+            type="number"
+            required
+            min={13}
+            max={120}
+            value={age}
+            onChange={e => setAge(e.target.value)}
+            placeholder="Must be greater than 12"
+            className="input-field py-2.5 text-sm"
+          />
         </div>
 
         <div>
