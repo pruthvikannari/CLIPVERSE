@@ -1,14 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Adaptive-icon background: the green gradient from the icon artwork
-  (native/icon-source.png). The foreground layer is the white play mark, so the
-  launcher only has to mask this gradient into its own shape.
--->
+<!-- Adaptive launcher background matches the black icon artwork. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient
-        android:angle="315"
-        android:startColor="#6FE61B"
-        android:centerColor="#2FA80F"
-        android:endColor="#044D04"
-        android:type="linear" />
+    <solid android:color="#000000" />
 </shape>
