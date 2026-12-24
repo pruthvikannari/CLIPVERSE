@@ -11,7 +11,6 @@ import { AppShell } from './components/layout/AppShell';
 import {
   LoadingRegion, Skeleton, SkeletonStatGrid, SkeletonChart, SkeletonList,
 } from './components/ui';
-import { SetupAssistant } from './components/SetupAssistant';
 import { ReportProblemModal } from './components/ReportProblemModal';
 import { ProfileOnboardingModal } from './components/ProfileOnboardingModal';
 import { subscribeShakeGesture } from './lib/shakeDetector';
@@ -187,8 +186,6 @@ export default function App() {
               <AppRoutes />
             </div>
           </div>
-          {/* Setup guidance must be reachable before login, during setup, and after revocation. */}
-          <SetupAssistant />
           <ReportProblemModal open={reportOpen} onClose={() => setReportOpen(false)} />
         </UpdateProvider>
       </AuthProvider>

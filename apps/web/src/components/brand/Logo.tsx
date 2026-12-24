@@ -2,8 +2,8 @@ import React from 'react';
 import { cn } from '../ui';
 
 /**
- * CLIPVERSE wordmark: the lime circular play badge followed by "CLIP" in white
- * and "VERSE" in the accent. Used in the shell header and on the auth screens.
+ * CLIPVERSE wordmark: the shared branded play artwork followed by "CLIP" in
+ * white and "VERSE" in the accent. Used in the shell header and auth screens.
  */
 export function Logo({
   size = 'md',
@@ -14,7 +14,7 @@ export function Logo({
   className?: string;
   showText?: boolean;
 }) {
-  const disc = {
+  const mark = {
     sm: 'w-7 h-7',
     md: 'w-9 h-9',
     lg: 'w-12 h-12',
@@ -28,28 +28,15 @@ export function Logo({
 
   return (
     <div className={cn('flex items-center gap-2.5 min-w-0', className)}>
-      <div
+      <img
+        src="/logo.png"
+        alt="CLIPVERSE"
         className={cn(
-          disc,
-          'rounded-full bg-brand-accent flex items-center justify-center shrink-0',
+          mark,
+          'rounded-full object-cover shrink-0',
           'shadow-[0_6px_20px_-6px_rgba(198,246,60,0.65)]'
         )}
-      >
-        <svg
-          viewBox="0 0 48 48"
-          aria-hidden="true"
-          className="w-[62%] h-[62%]"
-          fill="none"
-        >
-          <path
-            d="M18.5 14.5 L33.5 24 L18.5 33.5 Z"
-            fill="#0A0B05"
-            stroke="#0A0B05"
-            strokeWidth="3.5"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </div>
+      />
       {showText && (
         <span
           className={cn(

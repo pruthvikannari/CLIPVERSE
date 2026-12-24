@@ -2,12 +2,13 @@ import React, { useEffect, useState } from 'react';
 import {
   Compass, Radio, Scissors, Film, Send,
   Share2, BarChart2, Brain, Bell, Settings, Users,
-  Link, Menu, X, LogOut, Shield, LayoutGrid,
+  Link, Menu, X, LogOut, Shield, LayoutGrid, MessageCircle,
 } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../contexts/NotificationContext';
 import { Logo } from '../brand/Logo';
+import { SetupAssistant } from '../SetupAssistant';
 import clsx from 'clsx';
 
 const NAV_ITEMS = [
@@ -25,6 +26,12 @@ const NAV_ITEMS = [
   { path: '/settings',         label: 'Settings',         icon: Settings },
 ];
 
+const AI_ASSISTANT_ITEM = {
+  path: '/ai-assistant',
+  label: 'AI Assistant',
+  icon: MessageCircle,
+};
+
 const ADMIN_ITEMS = [
   { path: '/users', label: 'Users & Usage', icon: Users },
 ];
@@ -34,6 +41,7 @@ const TAB_ITEMS = ['/overview', '/discover', '/jobs', '/clips'];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   useEffect(() => {
     window.dispatchEvent(new CustomEvent('clipverse:menu-sheet', { detail: { open: sheetOpen } }));
@@ -47,7 +55,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const initials = (profile?.display_name || profile?.email || '?')[0].toUpperCase();
 
+  const handleAssistantClick = () => {
+    setAssistantOpen(true);
+    if (sheetOpen) setSheetOpen(false);
+  };
+
   return (
+    <>
     <div className="flex h-full bg-bg-primary overflow-hidden">
       {/* Keyboard users can jump past the sidebar and mobile header. */}
       <a
@@ -87,6 +101,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               )}
             </NavLink>
           ))}
+          {/* AI Assistant - special styling with lime outline and glow */}
+          <button
+            onClick={handleAssistantClick}
+            className={clsx(
+              'nav-item text-sm font-medium flex items-center gap-3 px-4 py-3 rounded-pill',
+              'border-2 border-brand-accent text-brand-accent bg-transparent',
+              'hover:bg-brand-accent/10 hover:shadow-[0_0_20px_rgba(198,246,60,0.4)]',
+              'active:bg-brand-accent/20 active:shadow-[0_0_30px_rgba(198,246,60,0.6)]',
+              'transition-all duration-200',
+              assistantOpen && 'bg-brand-accent/20 shadow-[0_0_30px_rgba(198,246,60,0.6)] ring-2 ring-brand-accent/50'
+            )}
+            aria-label="Open AI Assistant"
+          >
+            <MessageCircle size={18} className="shrink-0" strokeWidth={2} />
+            <span className="flex-1">{AI_ASSISTANT_ITEM.label}</span>
+            {assistantOpen && (
+              <span className="w-2 h-2 bg-brand-accent rounded-full animate-pulse" />
+            )}
+          </button>
         </nav>
 
         <div className="p-3 border-t border-border-default">
@@ -155,6 +188,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 )}
               </NavLink>
             ))}
+            {/* AI Assistant in mobile sheet */}
+            <button
+              onClick={handleAssistantClick}
+              className={clsx(
+                'nav-item text-[15px] font-medium py-3.5 transition-all flex items-center gap-3 px-4',
+                'border-2 border-brand-accent text-brand-accent bg-transparent',
+                'active:bg-brand-accent/20 active:shadow-[0_0_30px_rgba(198,246,60,0.6)]',
+                assistantOpen && 'bg-brand-accent/20 shadow-[0_0_30px_rgba(198,246,60,0.6)] ring-2 ring-brand-accent/50'
+              )}
+              aria-label="Open AI Assistant"
+            >
+              <MessageCircle size={19} strokeWidth={2} className="shrink-0" />
+              <span className="flex-1">{AI_ASSISTANT_ITEM.label}</span>
+              {assistantOpen && (
+                <span className="w-2 h-2 bg-brand-accent rounded-full animate-pulse" />
+              )}
+            </button>
           </nav>
 
           <div className="mt-5 pt-4 border-t border-border-default flex items-center justify-between gap-3">
@@ -224,17 +274,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 )}
               </NavLink>
             ))}
-            <button
-              onClick={() => setSheetOpen(true)}
-              className="bottom-nav-item flex-1"
-              aria-label="More sections"
-            >
-              <Menu size={21} strokeWidth={1.7} />
-              <span className="text-[11px] font-medium">More</span>
-            </button>
           </div>
         </nav>
       </div>
     </div>
+    <SetupAssistant isOpen={assistantOpen} onClose={() => setAssistantOpen(false)} />
+  </>
   );
 }

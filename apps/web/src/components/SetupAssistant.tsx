@@ -122,22 +122,24 @@ const WELCOME: ChatMessage = {
   text: "I'm the CLIPVERSE Assistant. I know every screen in the app — clipping, AI keys, social publishing, analytics, settings and setup. What do you need?",
 };
 
-export function SetupAssistant() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
+interface SetupAssistantProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
 
-  useEffect(() => {
-    const handler = (event: Event) => {
-      const detail = (event as CustomEvent<{ open: boolean }>).detail;
-      setMenuOpen(Boolean(detail?.open));
-    };
-    window.addEventListener('clipverse:menu-sheet', handler);
-    return () => window.removeEventListener('clipverse:menu-sheet', handler);
-  }, []);
+export function SetupAssistant({ isOpen, onClose }: SetupAssistantProps) {
+  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME]);
   const [input, setInput] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Reset messages when assistant opens
+  useEffect(() => {
+    if (isOpen) {
+      setMessages([WELCOME]);
+      setInput('');
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen) {
@@ -153,11 +155,11 @@ export function SetupAssistant() {
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOpen(false);
+      if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
   function ask(rawQuestion: string) {
     const question = rawQuestion.trim();
@@ -187,150 +189,133 @@ export function SetupAssistant() {
   const showSuggestions = Boolean(lastMessage && lastMessage.role === 'assistant' && !('answer' in lastMessage && lastMessage.answer));
   const suggestions = defaultSuggestions();
 
+  if (!isOpen) return null;
+
   return (
     <>
-      {/* Launcher (hidden when Menu sheet is open or assistant is open) */}
-      <button
-        type="button"
-        onClick={() => setIsOpen(prev => !prev)}
-        className={`fixed right-4 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:bottom-6 z-40 flex items-center gap-2 rounded-full bg-gradient-brand text-white shadow-glow px-4 py-3 text-sm font-semibold transition-all active:scale-95 ${
-          isOpen || menuOpen ? 'opacity-0 pointer-events-none scale-90' : 'opacity-100'
-        }`}
-        style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
-        aria-label="Open CLIPVERSE setup assistant"
+      <div
+        className="fixed inset-0 bg-black/60 z-40 md:hidden"
+        onClick={onClose}
+        aria-hidden="true"
+      />
+      <div
+        className="fixed z-50 inset-x-0 bottom-0 h-[78vh] md:inset-auto md:right-6 md:bottom-6 md:w-[420px] md:h-[600px]
+                   bg-bg-secondary border-t md:border border-border-default md:rounded-2xl shadow-card
+                   flex flex-col overflow-hidden rounded-t-2xl animate-slide-up"
+        role="dialog"
+        aria-modal="true"
+        aria-label="CLIPVERSE setup assistant"
       >
-        <MessageCircle size={18} />
-        <span className="hidden xs:inline sm:inline">Setup help</span>
-      </button>
-
-      {/* Panel */}
-      {isOpen && (
-        <>
-          <div
-            className="fixed inset-0 bg-black/60 z-40 md:hidden"
-            onClick={() => setIsOpen(false)}
-            aria-hidden="true"
-          />
-          <div
-            className="fixed z-50 inset-x-0 bottom-0 h-[78vh] md:inset-auto md:right-6 md:bottom-6 md:w-[420px] md:h-[600px]
-                       bg-bg-secondary border-t md:border border-border-default md:rounded-2xl shadow-card
-                       flex flex-col overflow-hidden rounded-t-2xl"
-            role="dialog"
-            aria-modal="true"
-            aria-label="CLIPVERSE setup assistant"
-          >
-            {/* Header */}
-            <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-border-default bg-bg-card">
-              <div className="flex items-start gap-2 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center shrink-0">
-                  <MessageCircle size={15} className="text-white" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-text-primary font-semibold text-sm leading-tight">CLIPVERSE Assistant</p>
-                  <p className="text-text-muted text-[11px] flex items-center gap-1 mt-0.5">
-                    <ShieldCheck size={11} className="text-status-success shrink-0" />
-                    CLIPVERSE setup &amp; troubleshooting only
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setMessages([WELCOME])}
-                  className="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-bg-hover"
-                  aria-label="Restart conversation"
-                >
-                  <RotateCcw size={15} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsOpen(false)}
-                  className="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-bg-hover"
-                  aria-label="Close assistant"
-                >
-                  <X size={16} />
-                </button>
-              </div>
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3 px-4 py-3 border-b border-border-default bg-bg-card">
+          <div className="flex items-start gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-gradient-brand flex items-center justify-center shrink-0">
+              <MessageCircle size={15} className="text-white" />
             </div>
-
-            {/* Messages */}
-            <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
-              {messages.map(message => (
-                <div
-                  key={message.id}
-                  className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
-                  <div
-                    className={
-                      message.role === 'user'
-                        ? 'max-w-[85%] rounded-2xl rounded-br-md bg-brand-accent/20 border border-brand-accent/25 px-3 py-2 text-xs text-text-primary leading-relaxed'
-                        : 'max-w-[92%] rounded-2xl rounded-bl-md bg-bg-card border border-border-default px-3 py-3'
-                    }
-                  >
-                    {'answer' in message ? (
-                      <AnswerBlock answer={message.answer} />
-                    ) : (
-                      <p className={`text-xs leading-relaxed ${message.role === 'user' ? 'text-text-primary' : 'text-text-secondary'}`}>
-                        {message.text}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ))}
-
-              {showSuggestions && (
-                <div className="space-y-1.5 pt-1">
-                  <p className="text-[11px] text-text-muted px-1">Try one of these:</p>
-                  {suggestions.map(topic => (
-                    <button
-                      key={topic.id}
-                      type="button"
-                      onClick={() => ask(topic.title)}
-                      className="w-full text-left text-xs text-brand-accent-soft bg-brand-accent/10 hover:bg-brand-accent/15 border border-brand-accent/20 rounded-xl px-3 py-2 transition-colors"
-                    >
-                      {topic.title}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Composer */}
-            <form
-              onSubmit={event => {
-                event.preventDefault();
-                ask(input);
-              }}
-              className="border-t border-border-default bg-bg-card px-3 py-2.5"
-              style={{ paddingBottom: 'calc(0.625rem + env(safe-area-inset-bottom, 0px))' }}
-            >
-              <div className="flex items-center gap-2">
-                <input
-                  ref={inputRef}
-                  value={input}
-                  onChange={event => setInput(event.target.value)}
-                  placeholder="Ask about any screen or setup step…"
-                  className="input-field py-2.5 text-sm"
-                  aria-label="Ask a setup question"
-                  autoCapitalize="none"
-                  autoComplete="off"
-                />
-                <button
-                  type="submit"
-                  disabled={!input.trim()}
-                  className="p-2.5 rounded-xl bg-brand-accent text-ink disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
-                  aria-label="Send question"
-                >
-                  <Send size={16} />
-                </button>
-              </div>
-              <p className="text-text-muted text-[11px] mt-1.5 leading-relaxed">
-                Fixed knowledge base — no general chat, no credentials.
+            <div className="min-w-0">
+              <p className="text-text-primary font-semibold text-sm leading-tight">CLIPVERSE Assistant</p>
+              <p className="text-text-muted text-[11px] flex items-center gap-1 mt-0.5">
+                <ShieldCheck size={11} className="text-status-success shrink-0" />
+                CLIPVERSE setup &amp; troubleshooting only
               </p>
-            </form>
+            </div>
           </div>
-        </>
-      )}
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setMessages([WELCOME])}
+              className="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-bg-hover"
+              aria-label="Restart conversation"
+            >
+              <RotateCcw size={15} />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-bg-hover"
+              aria-label="Close assistant"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+
+        {/* Messages */}
+        <div ref={scrollRef} className="flex-1 overflow-y-auto px-3 py-3 space-y-3">
+          {messages.map(message => (
+            <div
+              key={message.id}
+              className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
+            >
+              <div
+                className={
+                  message.role === 'user'
+                    ? 'max-w-[85%] rounded-2xl rounded-br-md bg-brand-accent/20 border border-brand-accent/25 px-3 py-2 text-xs text-text-primary leading-relaxed'
+                    : 'max-w-[92%] rounded-2xl rounded-bl-md bg-bg-card border border-border-default px-3 py-3'
+                }
+              >
+                {'answer' in message ? (
+                  <AnswerBlock answer={message.answer} />
+                ) : (
+                  <p className={`text-xs leading-relaxed ${message.role === 'user' ? 'text-text-primary' : 'text-text-secondary'}`}>
+                    {message.text}
+                  </p>
+                )}
+              </div>
+            </div>
+          ))}
+
+          {showSuggestions && (
+            <div className="space-y-1.5 pt-1">
+              <p className="text-[11px] text-text-muted px-1">Try one of these:</p>
+              {suggestions.map(topic => (
+                <button
+                  key={topic.id}
+                  type="button"
+                  onClick={() => ask(topic.title)}
+                  className="w-full text-left text-xs text-brand-accent-soft bg-brand-accent/10 hover:bg-brand-accent/15 border border-brand-accent/20 rounded-xl px-3 py-2 transition-colors"
+                >
+                  {topic.title}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Composer */}
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            ask(input);
+          }}
+          className="border-t border-border-default bg-bg-card px-3 py-2.5"
+          style={{ paddingBottom: 'calc(0.625rem + env(safe-area-inset-bottom, 0px))' }}
+        >
+          <div className="flex items-center gap-2">
+            <input
+              ref={inputRef}
+              value={input}
+              onChange={event => setInput(event.target.value)}
+              placeholder="Ask about any screen or setup step…"
+              className="input-field py-2.5 text-sm"
+              aria-label="Ask a setup question"
+              autoCapitalize="none"
+              autoComplete="off"
+            />
+            <button
+              type="submit"
+              disabled={!input.trim()}
+              className="p-2.5 rounded-xl bg-brand-accent text-ink disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+              aria-label="Send question"
+            >
+              <Send size={16} />
+            </button>
+          </div>
+          <p className="text-text-muted text-[11px] mt-1.5 leading-relaxed">
+            Fixed knowledge base — no general chat, no credentials.
+          </p>
+        </form>
+      </div>
     </>
   );
 }
