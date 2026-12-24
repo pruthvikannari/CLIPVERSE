@@ -108,7 +108,8 @@ export function AnalyticsPage() {
         const now = new Date();
         for (let i = 6; i >= 0; i--) {
           const d = new Date(now);
-          d.setDate(now.getDate() - i);
+          const mondayOffset = (now.getDay() + 6) % 7;
+          d.setDate(now.getDate() - mondayOffset + (6 - i));
           const key = d.toISOString().slice(0, 10);
           const dayRows = rows.filter(r => String(r.recorded_at || '').startsWith(key));
           daily.push({

@@ -58,7 +58,8 @@ function buildLast7Days(
   const now = new Date();
   for (let i = 6; i >= 0; i--) {
     const d = new Date(now);
-    d.setDate(now.getDate() - i);
+    const mondayOffset = (now.getDay() + 6) % 7;
+    d.setDate(now.getDate() - mondayOffset + (6 - i));
     const key = d.toISOString().slice(0, 10);
     const label = d.toLocaleDateString('en-US', { weekday: 'short' });
     days.push({
@@ -302,17 +303,17 @@ export function OverviewPage() {
           <section className="card p-5 mb-4">
             <h2 className="label-caps text-text-secondary mb-1">System status</h2>
             <div className="divide-y divide-border-subtle">
-              <StatusRow
+              <StatusRow to="/settings"
                 label="Cloud automation"
                 value="hourly schedule"
                 tone="success"
               />
-              <StatusRow
+              <StatusRow to="/connections"
                 label="Processing worker"
                 value={stats?.workerOnline ? 'online' : 'not deployed'}
                 tone={stats?.workerOnline ? 'success' : 'muted'}
               />
-              <StatusRow
+              <StatusRow to="/discover"
                 label="Videos discovered"
                 value={String(stats?.discovered || 0)}
                 tone="plain"
@@ -323,8 +324,8 @@ export function OverviewPage() {
           {/* Chart */}
           <Section title="Clips this week" subtitle="Generated vs published — last 7 days">
             <div className="card p-4 sm:p-5">
-              <ResponsiveContainer width="100%" height={190}>
-                <AreaChart data={stats?.chartData || []} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+              <ResponsiveContainer width="100%" height={210}>
+                <BarChart data={stats?.chartData || []} barSize={24} margin={{ top: 22, right: 8, left: -12, bottom: 0 }}>
                   <defs>
                     <linearGradient id="gClips" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor={CHART_SERIES.clips} stopOpacity={0.4} />
@@ -356,9 +357,9 @@ export function OverviewPage() {
                     contentStyle={CHART_TOOLTIP_STYLE}
                     labelStyle={CHART_TOOLTIP_LABEL_STYLE}
                   />
-                  <Area type="monotone" dataKey="clips" stroke={CHART_SERIES.clips} strokeWidth={2.5} fill="url(#gClips)" name="Clips" />
-                  <Area type="monotone" dataKey="published" stroke={CHART_SERIES.published} strokeWidth={2.5} fill="url(#gPublished)" name="Published" />
-                </AreaChart>
+                  <Bar dataKey="clips" fill={CHART_SERIES.clips} radius={[7, 7, 0, 0]} name="Clips" />
+                  <Bar dataKey="published" fill={CHART_SERIES.published} radius={[7, 7, 0, 0]} name="Published" />
+                </BarChart>
               </ResponsiveContainer>
               <div className="flex items-center gap-4 mt-3">
                 <span className="flex items-center gap-1.5 text-xs text-text-secondary">
@@ -578,10 +579,12 @@ export function OverviewPage() {
 }
 
 function StatusRow({
+  to,
   label,
   value,
   tone,
 }: {
+  to: string;
   label: string;
   value: string;
   tone: 'success' | 'muted' | 'plain';
@@ -593,12 +596,13 @@ function StatusRow({
   }[tone];
 
   return (
-    <div className="flex items-center justify-between gap-3 py-3.5">
+    <Link to={to} className="flex items-center justify-between gap-3 py-3.5 hover:bg-bg-elevated/50 rounded-lg px-2 -mx-2 transition-colors">
       <span className="text-text-primary text-[15px]">{label}</span>
       <span className={`px-3 py-1 rounded-pill border text-xs font-medium capitalize ${toneClass}`}>
         {value}
       </span>
-    </div>
+      <ChevronRight size={16} className="text-text-muted shrink-0" />
+    </Link>
   );
 }
 

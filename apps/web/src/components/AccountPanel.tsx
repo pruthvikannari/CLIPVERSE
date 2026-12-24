@@ -97,7 +97,7 @@ export function AccountPanel() {
         <div className="mt-4">
           <DetailRow label="Sign-in method">{providerLabel(authProvider)}</DetailRow>
           <DetailRow label="Workspace">
-            <span className="font-mono text-xs">{ref ?? 'Not configured'}</span>
+            <span className="font-mono text-xs">{ref ? maskSecret(ref) : 'Not configured'}</span>
           </DetailRow>
           <DetailRow label="Anon key">
             <span className="font-mono text-xs">{maskSecret(config.anonKey) || '—'}</span>

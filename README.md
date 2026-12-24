@@ -97,6 +97,10 @@ connected, the app opens on **Setup**; after that you get the normal
 
 ## ⚡ Key Features
 
+- **📊 Monday-first dashboard charts**: weekly charts use Monday–Sunday ordering, app-styled rounded bars, and System Status rows link to their relevant settings.
+- **🔐 Safer account display**: workspace identifiers are masked in account settings and guest sessions are labeled Guest.
+- **📱 Custom Android launcher icon**: the Android launcher uses the supplied glowing play mark; the in-app CLIPVERSE mark remains unchanged.
+
 - **🤖 AI Video Clipping**: Automatically detects high-retention segments, emotional peaks, and viral hooks from long-form audio/video transcripts.
 - **🎮 Gaming Clipping**: Gaming mode accepts public video URLs from supported platforms or direct video files, prioritizing clutch plays, wins, eliminations, fails, reactions and decisive moments.
 - **📐 Smart Reframe & Editing**: Dynamically reframes landscape video to 9:16 vertical format with active speaker detection and facial tracking.

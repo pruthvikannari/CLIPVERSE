@@ -7,6 +7,7 @@ export function providerLabel(provider?: string | null): string {
     case 'github':
       return 'GitHub';
     case 'anonymous':
+    case 'guest':
       return 'Guest';
     case 'email':
     case 'email_password':
