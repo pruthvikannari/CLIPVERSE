@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { LogOut, Repeat, ShieldCheck } from 'lucide-react';
+import { Github, LogOut, Repeat, ShieldCheck } from 'lucide-react';
 import { Badge, Section } from './ui';
+import { GoogleMark } from './brand/GoogleMark';
 import { useAuth } from '../contexts/AuthContext';
 import { providerLabel } from '../lib/authErrors';
+import type { SocialProvider } from '../lib/oauth';
 
 type Confirmation = 'switch' | 'signout' | null;
 
@@ -31,11 +33,17 @@ function syncLabel(sync: ReturnType<typeof useAuth>['connectionSync']): string {
 }
 
 export function AccountPanel() {
-  const { user, profile, isGuest, authProvider, connectionSync, signOut } = useAuth();
+  const {
+    user, profile, isGuest, authProvider, authError, clearAuthError,
+    connectionSync, signOut, linkWithProvider,
+  } = useAuth();
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [linking, setLinking] = useState<SocialProvider | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
 
-  const email = isGuest ? 'Guest account' : profile?.email || user?.email || '—';
+  const email = isGuest ? 'Guest account' : user?.email || profile?.email || '—';
+  const shownLinkError = linkError || (isGuest ? authError : null);
   const displayName =
     profile?.display_name || (isGuest ? 'Guest' : email.split('@')[0] || 'User');
   const initial = (displayName || '?').trim()[0]?.toUpperCase() ?? '?';
@@ -57,6 +65,21 @@ export function AccountPanel() {
     await signOut();
     setIsSigningOut(false);
     setConfirmation(null);
+  }
+
+  async function handleLink(provider: SocialProvider) {
+    setLinkError(null);
+    if (authError) clearAuthError();
+    setLinking(provider);
+    const { error } = await linkWithProvider(provider);
+    if (error) {
+      setLinkError(error);
+      setLinking(null);
+      return;
+    }
+    // On web the browser redirects away; on Android returning without finishing
+    // the flow should leave the buttons usable again.
+    setLinking(null);
   }
 
   const isSwitch = confirmation === 'switch';
@@ -100,10 +123,52 @@ export function AccountPanel() {
         </div>
 
         {isGuest && (
-          <div className="mt-3 p-3 rounded-xl bg-status-warning/10 border border-status-warning/25">
-            <p className="text-status-warning text-xs leading-relaxed">
-              Guest accounts live on this device only. Signing out permanently loses access to this
-              workspace; sign in with Google or GitHub to keep your account on other devices.
+          <div className="mt-3 p-3 rounded-xl bg-brand-accent/10 border border-brand-accent/25 space-y-3">
+            <div>
+              <p className="text-text-primary text-sm font-semibold">Bind this guest account</p>
+              <p className="text-text-secondary text-xs leading-relaxed mt-1">
+                Link Google or GitHub to keep this workspace, clips and settings on other devices.
+                You stay signed in to the same account.
+              </p>
+            </div>
+
+            {shownLinkError && (
+              <div className="p-2.5 rounded-lg bg-status-error/10 border border-status-error/20 text-status-error text-xs leading-relaxed">
+                {shownLinkError}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => void handleLink('google')}
+                disabled={linking !== null || isSigningOut}
+                className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-pill border border-border-strong bg-bg-card hover:bg-bg-hover text-text-primary text-xs font-medium transition-colors disabled:opacity-60"
+              >
+                {linking === 'google' ? (
+                  <span className="w-4 h-4 border-2 border-brand-accent/25 border-t-brand-accent rounded-full animate-spin" />
+                ) : (
+                  <GoogleMark size={16} />
+                )}
+                <span>Continue with Google</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleLink('github')}
+                disabled={linking !== null || isSigningOut}
+                className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-pill border border-border-strong bg-bg-card hover:bg-bg-hover text-text-primary text-xs font-medium transition-colors disabled:opacity-60"
+              >
+                {linking === 'github' ? (
+                  <span className="w-4 h-4 border-2 border-brand-accent/25 border-t-brand-accent rounded-full animate-spin" />
+                ) : (
+                  <Github size={16} />
+                )}
+                <span>Continue with GitHub</span>
+              </button>
+            </div>
+
+            <p className="text-status-warning text-[11px] leading-relaxed">
+              Signing out before binding permanently loses this guest workspace.
             </p>
           </div>
         )}
@@ -149,7 +214,7 @@ export function AccountPanel() {
             </h3>
             <p className="text-text-secondary text-sm leading-relaxed mt-2">
               {isGuest
-                ? 'You are signed in as a guest. After signing out this guest account cannot be opened again, and its clips stay inaccessible.'
+                ? 'You are signed in as a guest. After signing out this guest account cannot be opened again, and its clips stay inaccessible. Bind Google or GitHub first to keep it.'
                 : isSwitch
                   ? 'You will be signed out and returned to the sign-in screen to choose another account.'
                   : 'Your account stays intact — sign in again any time.'}

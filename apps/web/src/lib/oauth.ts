@@ -23,6 +23,15 @@ export function isNativeShell(): boolean {
  * Android: Chrome Custom Tabs, because Google refuses OAuth inside an embedded
  * WebView. The app is reopened through the `clipverse://` deep link.
  */
+async function openNativeOAuthUrl(url: string): Promise<{ error: string | null }> {
+  try {
+    await Browser.open({ url, presentationStyle: 'popover' });
+    return { error: null };
+  } catch {
+    return { error: 'Could not open the browser. Install a browser and try again.' };
+  }
+}
+
 export async function startOAuth(provider: SocialProvider): Promise<{ error: string | null }> {
   if (isNativeShell()) {
     const { data, error } = await supabase.auth.signInWithOAuth({
@@ -36,15 +45,38 @@ export async function startOAuth(provider: SocialProvider): Promise<{ error: str
     if (error) return { error: describeAuthError(error.message, provider) };
     if (!data?.url) return { error: 'Could not start sign-in. Try again.' };
 
-    try {
-      await Browser.open({ url: data.url, presentationStyle: 'popover' });
-    } catch {
-      return { error: 'Could not open the browser. Install a browser and try again.' };
-    }
-    return { error: null };
+    return openNativeOAuthUrl(data.url);
   }
 
   const { error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: { redirectTo: window.location.origin },
+  });
+  return { error: error ? describeAuthError(error.message, provider) : null };
+}
+
+/**
+ * Links Google or GitHub to the currently signed-in account (for example an
+ * anonymous guest) so the same user id and workspace are kept. Requires Manual
+ * Linking to be enabled in the Supabase project's Auth settings.
+ */
+export async function startIdentityLink(provider: SocialProvider): Promise<{ error: string | null }> {
+  if (isNativeShell()) {
+    const { data, error } = await supabase.auth.linkIdentity({
+      provider,
+      options: {
+        redirectTo: NATIVE_AUTH_URL,
+        skipBrowserRedirect: true,
+      },
+    });
+
+    if (error) return { error: describeAuthError(error.message, provider) };
+    if (!data?.url) return { error: 'Could not start account linking. Try again.' };
+
+    return openNativeOAuthUrl(data.url);
+  }
+
+  const { error } = await supabase.auth.linkIdentity({
     provider,
     options: { redirectTo: window.location.origin },
   });

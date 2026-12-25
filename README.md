@@ -99,7 +99,8 @@ connected, the app opens on **Setup**; after that you get the normal
 
 - **📊 Monday-first dashboard charts**: weekly charts use Monday–Sunday ordering, app-styled rounded bars, and System Status rows link to their relevant settings.
 - **🔐 Safer account display**: workspace identifiers and anon keys are hidden in account settings and guest sessions are labeled Guest.
-- **📱 Custom Android launcher icon**: the Android launcher uses the supplied glowing play mark; the in-app CLIPVERSE mark remains unchanged.
+- **📱 Unified CLIPVERSE logo**: the Android launcher, web icons and in-app header share the glowing play mark.
+- **🔗 Bind guest accounts**: guests can link Google or GitHub from **Settings → Account** to keep their workspace, clips and settings on other devices without creating a new account.
 
 - **🤖 AI Video Clipping**: Automatically detects high-retention segments, emotional peaks, and viral hooks from long-form audio/video transcripts.
 - **🎮 Gaming Clipping**: Gaming mode accepts public video URLs from supported platforms or direct video files, prioritizing clutch plays, wins, eliminations, fails, reactions and decisive moments.
@@ -111,7 +112,7 @@ connected, the app opens on **Setup**; after that you get the normal
 - **🏆 Post-Publish Scoring**: Published clips receive a 0–100 performance score from views, likes, comments, shares and watch-time metrics as platform snapshots sync.
 - **👥 Multi-Channel Management**: Manage multiple creator brands, client channels, and social accounts in one workspace.
 - **🎛️ Unified Studio Dashboard**: Review, fine-tune, edit captions, and monitor background processing jobs in real time.
-- **🔐 Three ways in**: Google, GitHub, or a guest session, alongside email & password. The Setup Assistant and Cloud Setup Assistant cover the provider configuration; every account stores its own workspace credentials and can switch account or sign out from **Settings → Account**.
+- **🔐 Three ways in**: Google, GitHub, or a guest session, alongside email & password. Guests can bind Google or GitHub from **Settings → Account** to keep the same workspace across devices. The Setup Assistant and Cloud Setup Assistant cover the provider configuration; every account stores its own workspace credentials and can switch account or sign out from **Settings → Account**.
 - **🏠 Login first, database later**: you are never blocked by a setup wizard. Sign in to CLIPVERSE's central project, then attach your own Supabase project whenever you are ready.
 - **🧩 Create database from template**: the Connections screen stores your project URL + anon key (encrypted, linked to your account) and creates every table, trigger, RLS policy and seed row from one template — either with **Copy Template SQL → Open SQL Editor** or a one-tap install. No CLI, no migration-by-migration setup. The app then signs into an account inside your project so the template's RLS policies apply, and restores that session on any device you sign into ([setup guide](docs/CENTRAL_AUTH_SETUP.md)).
 - **🔒 Live password check**: While creating an account, CLIPVERSE grades the password as you type (**Weak / Medium / Strong**) and ticks off the rules still missing — 8+ characters, lowercase, uppercase, number and symbol — before the account is created.

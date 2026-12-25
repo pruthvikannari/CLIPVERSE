@@ -25,6 +25,24 @@ function methodLabel(method?: AuthMethod): string {
 }
 
 /**
+ * Reads an OAuth error returned on the redirect URL (query or hash fragment).
+ * supabase-js swallows the callback error from `getSession()`, so without this
+ * a failed identity link simply lands back in the app with no explanation.
+ */
+export function readAuthRedirectError(search: string, hash: string): string | null {
+  const query = new URLSearchParams(search);
+  const fragment = new URLSearchParams(hash.replace(/^#/, ''));
+  const error =
+    query.get('error') ||
+    fragment.get('error') ||
+    query.get('error_code') ||
+    fragment.get('error_code');
+  const description = query.get('error_description') || fragment.get('error_description');
+  if (!error && !description) return null;
+  return describeAuthError(description || error);
+}
+
+/**
  * Turns Supabase's terse auth errors into something a user can act on.
  *
  * The most common failure is a provider that is not enabled in the project's
@@ -46,6 +64,24 @@ export function describeAuthError(message?: string | null, method?: AuthMethod):
   // Guest / anonymous sign-in disabled
   if (lower.includes('anonymous') && (lower.includes('disabled') || lower.includes('not enabled'))) {
     return 'Guest sign-in is disabled for this Supabase project. Enable anonymous sign-ins under Authentication → Sign In / Providers.';
+  }
+
+  // Manual identity linking disabled or identity already linked elsewhere
+  if (
+    lower.includes('manual linking') ||
+    lower.includes('linking is disabled') ||
+    lower.includes('linking not enabled')
+  ) {
+    return 'Account linking is disabled for this Supabase project. Enable Manual Linking under Authentication → Providers → Manual Linking and try again.';
+  }
+
+  if (
+    lower.includes('identity already') ||
+    lower.includes('identity_already_exists') ||
+    (lower.includes('identity') && lower.includes('already exists')) ||
+    lower.includes('already linked')
+  ) {
+    return 'This Google or GitHub account is already linked to another CLIPVERSE account. Sign in with it instead, or choose a different provider account.';
   }
 
   // OAuth callback failed

@@ -49,3 +49,21 @@
   - [ ] Live end-to-end test with Central Supabase + User Target Supabase.
 | 2026-12-13 | OpenCode | `develop` | v0.2.5: fixed the broken "Open CLIPVERSE template in SQL Editor" link — the assistant embedded the full 58 KB workspace template in `?content=`, producing a ~300 KB URL that Android only opened truncated. Added `workspaceTemplateEditorUrl()`/`canPrefillWorkspaceTemplate()` (prefill only under 6 KB, otherwise the plain editor) and a unit test that the template never lands in a URL; the assistant topic now offers an inline **Copy template SQL** action with short SQL Editor / new-project / API / template-file links, and Connections leads with Copy Template SQL + Open SQL Editor + Template file. README, CENTRAL_AUTH_SETUP, ROADMAP and the central-auth system design describe the copy-and-paste flow. Type-check, 82 tests and web build pass. | Completed & Pushed |
 | 2026-12-13 | OpenCode | `develop` | Design-system pass (no version bump, no APK review yet): added shared skeleton primitives with a fade/glow animation and converted every data screen (Overview, Jobs, Clips, Publishing, Sources, Social Accounts, Analytics, Notifications, Users, Connections, Settings, Engines, AI Intelligence) plus the app boot screen; exposed `NotificationContext.isLoading`; added skeleton-hold for Connections/Settings to stop default-value flashes; rebuilt AI Intelligence around real clip counts, hook averages, caption coverage and vault key status (removed fabricated recommendations); shared `lib/platforms.ts` and `lib/chartTheme.ts`, new `ink` token, 10px→11px labels; raised the assistant launcher above the mobile tab bar. Type-check, 82 tests and production build pass. | Completed (local commit) |
+
+## 2026-12-25 — Phase 18 Visual Refresh, Assistant Navigation, Branding & Guest Binding
+
+| Date | Agent | Branch | What Was Done | Status |
+| --- | --- | --- | --- | --- |
+| 2026-12-25 | OpenCode | `feature/dashboard-visual-refresh` | Assistant & navigation overhaul (`5fd26cf`), dashboard visual refresh and System Status links (`501257f`), unified glowing play logo with black adaptive launcher background (`40b9fde`, `dd592c0`), hidden workspace identifiers/anon key previews (`73340fe`). Docs synced. | Completed (local commits; branch ahead of origin) |
+| 2026-12-25 | OpenCode | `feature/dashboard-visual-refresh` | Guest account binding to Google/GitHub via `supabase.auth.linkIdentity` in Settings → Account (`linkWithProvider`, `lib/oauth.ts`, `AccountPanel.tsx`, `GoogleMark.tsx`), preserving the same user id/workspace/clips; profile email/name/avatar sync on upgrade (`lib/profileSync.ts`); workspace-session restore across the email change; actionable Manual Linking / already-linked errors including web/deep-link callback errors (`readAuthRedirectError`); assistant knowledge and docs updated. Type-check, 90 tests and web build pass. | Completed locally; commit/push and APK + live Supabase linking test pending |
+
+### Current Pending List (as of 2026-12-25)
+- [ ] Enable **Manual Linking** in the Supabase project and run a live guest → Google / guest → GitHub binding test on web and Android (same account id, workspace, clips; reload restores; test the already-linked-elsewhere error).
+- [ ] Run GitHub Actions CI and `android-debug.yml`, install the fresh APK from `debug-latest`, and test dashboard/assistant/logo/binding on device.
+- [ ] Promote verified branches `develop` → `main` when ready for release.
+- [ ] Signed release APK secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`).
+- [ ] Confirm migrations `0005` and `0008` (and the latest central vault migration) are applied in every active/customer project; run live publish/analytics tests.
+- [ ] Configure custom SMTP or turn email confirmations off before public signup.
+- [ ] Add ESLint config so `pnpm lint` is meaningful.
+- [ ] Phase 16 remaining: worker + publishing on per-user databases, QR transfer, encrypted backup import/export.
+- [ ] Live end-to-end tests: two accounts + admin promotion, storage quotas, update prompt, external clipping providers (remain `manual_only`/`unverified`).

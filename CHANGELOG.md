@@ -10,8 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Guest account binding**: a guest can link Google or GitHub from **Settings → Account** (`supabase.auth.linkIdentity`) to keep the same account, workspace and clips on other devices. Requires Manual Linking to be enabled in the Supabase project. Added actionable errors for disabled manual linking and identities already linked elsewhere.
 - **Dashboard visual refresh**: weekly charts use Monday–Sunday ordering and rounded bars; System Status entries open related settings; workspace identifiers and anon keys are hidden and guest sessions show Guest.
-- **Android launcher icon**: updated the launcher icon source to the supplied glowing play mark while retaining the existing in-app logo.
+- **Android launcher icon**: updated the launcher icon source, web icons and in-app logo to the supplied glowing play mark, with a black adaptive-icon background.
+- **Assistant navigation & mobile tab bar**: removed the mobile "More" tab, restored the AI Assistant as a lime-outline nav item in the sidebar and mobile sheet with an active glow, and moved the assistant dialog mount into `AppShell`.
 - **Skeleton loading states across the app**: new `components/ui/Skeleton.tsx` primitives (`Skeleton`, `SkeletonText`, `SkeletonStatCard/Grid`, `SkeletonList`, `SkeletonToggleRows`, `SkeletonChart`, `SkeletonCard`, `LoadingRegion`) with a shared fade/glow `.skeleton` animation. Overview, Jobs, Clips, Publishing, Sources, Social Accounts, Analytics, Notifications, Users, Connections, Settings, Engines and AI Intelligence now paint layout-shaped placeholders instead of spinners, and the app boot screen mirrors the real shell. Each region is `role="status"` with `aria-busy`, decorative boxes are `aria-hidden`, and `prefers-reduced-motion` freezes the glow.
 - **Real AI Intelligence dashboard**: the page now counts your clips, average hook score, caption coverage and scored clips from the database, reads provider key status from the encrypted vault, and shows honest insight readiness (0/10 scored clips) instead of sample recommendations and a permanent "Awaiting API credentials" badge.
 

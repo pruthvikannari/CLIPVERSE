@@ -87,7 +87,8 @@ Functions used by this system:
 1. **Email**: enabled. Turn on *Confirm email* only after you add custom SMTP
    (the built-in sender is heavily rate limited — see `docs/SUPABASE_FREE_PLAN_SETUP.md`).
 2. **Anonymous sign-ins**: enabled, so "Continue as guest" works.
-3. **Google / GitHub** (optional):
+3. **Manual Linking**: enabled under **Authentication → Providers → Manual Linking** (or Authentication → Settings), so a guest can bind Google or GitHub from **Settings → Account** and keep the same workspace.
+4. **Google / GitHub** (optional):
    - Provider enabled, Client ID + Secret pasted from the provider console.
    - Provider callback URL: `https://<ref>.supabase.co/auth/v1/callback`.
 

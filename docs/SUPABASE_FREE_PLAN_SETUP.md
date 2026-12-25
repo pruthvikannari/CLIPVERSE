@@ -130,9 +130,11 @@ shows a short explanation instead of a broken button.
 ### Guest (anonymous)
 
 Supabase → **Authentication → Sign In / Providers** → enable **Anonymous
-sign-ins**. No email is involved; a guest is a real account scoped by RLS. A
-guest session cannot be recovered after sign-out, so the app warns before it
-lets one go.
+sign-ins**, and under **Authentication → Providers → Manual Linking** enable
+identity linking. No email is involved; a guest is a real account scoped by
+RLS. In **Settings → Account** a guest can bind Google or GitHub to keep the
+same workspace on other devices. Until then a guest session cannot be recovered
+after sign-out, so the app warns before it lets one go.
 
 ### Redirect URLs (required)
 

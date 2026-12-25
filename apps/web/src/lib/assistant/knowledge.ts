@@ -347,12 +347,14 @@ export const KNOWLEDGE: KnowledgeAnswer[] = [
       'guest disabled', 'anonymous sign-ins are disabled', 'guest sign-in is disabled',
     ],
     summary:
-      'Guest accounts are anonymous Supabase users stored on the current device/session. They cannot be recovered after sign-out unless the user links an identity. Anonymous sign-ins must be enabled in every customer-owned Supabase project.',
+      'Guest accounts are anonymous Supabase users stored on the current device/session. They can be bound to Google or GitHub from Settings → Account so the workspace is recoverable; otherwise signing out loses it. Anonymous sign-ins and Manual Linking must be enabled in every customer-owned Supabase project.',
     steps: [
       'Supabase dashboard → Authentication → Sign In / Providers.',
       'Enable "Anonymous sign-ins" and Save.',
+      'Supabase dashboard → Authentication → Providers → Manual Linking: enable it so guests can bind Google/GitHub.',
       'No email or password is involved — a guest is a real account scoped by Row Level Security.',
-      'Warning: signing out as a guest is irreversible unless an email identity is linked.',
+      'In the app: Settings → Account → Bind this guest account → Continue with Google / GitHub. The same account id and data are kept.',
+      'Warning: signing out before binding is irreversible.',
     ],
   },
   {
@@ -593,15 +595,18 @@ export const KNOWLEDGE: KnowledgeAnswer[] = [
     title: 'Switch account, sign out, or recover a guest account',
     keywords: [
       'switch account', 'sign out', 'guest account', 'recover guest', 'guest lost',
+      'bind guest', 'link guest', 'link my guest account', 'upgrade guest',
+      'guest to google', 'guest to github', 'link google', 'link github',
       'change display name', 'change email', 'profile name', 'account settings', 'sign-in method',
       'different account',
     ],
     summary:
-      'Settings → Account shows the signed-in identity, workspace and credentials state, with Switch account and Sign out. Guest sessions are device-only and cannot be recovered after sign-out.',
+      'Settings → Account shows the signed-in identity and credentials state, with Switch account and Sign out. A guest can bind Google or GitHub from Settings → Account to keep the same workspace on other devices.',
     steps: [
+      'Guest: open Settings → Account → "Bind this guest account" and choose Continue with Google or Continue with GitHub. The same account, clips and workspace are kept.',
+      'Binding requires Manual Linking to be enabled in the Supabase project under Authentication → Providers → Manual Linking.',
       'Open Settings → Account → Switch account to sign in as somebody else (it clears the session first).',
-      'Sign out does the same without the "choose an account" prompt; your vault keys stay in the project.',
-      'Guest accounts (Continue as guest) live on this device only — signing out permanently loses that workspace. Sign in with Google/GitHub/email to keep it.',
+      'Sign out keeps the account intact for Google/GitHub/email users; a guest session cannot be recovered after sign-out unless it was bound first.',
       'Display name comes from the provider/profile; email changes are done in the auth provider, then sign in again.',
       'Admins can revoke access from Users & Usage; the affected device shows an "Access revoked" screen on next launch.',
     ],

@@ -313,16 +313,21 @@ export async function linkWorkspace(input: WorkspaceLinkInput): Promise<Workspac
  * `expectedEmail` guards against reusing a session that belongs to a different
  * central account on the same device.
  */
-export async function restoreWorkspaceSession(expectedEmail?: string): Promise<boolean> {
+export async function restoreWorkspaceSession(
+  expectedEmail?: string | string[]
+): Promise<boolean> {
   const cached = getCachedWorkspaceTarget();
   if (!cached) return false;
   const client = createWorkspaceClient(cached.url, cached.anonKey);
   try {
     const { data } = await client.auth.getSession();
     if (!data.session?.user) return false;
-    if (expectedEmail) {
+    const expected = (Array.isArray(expectedEmail) ? expectedEmail : expectedEmail ? [expectedEmail] : [])
+      .map(value => value.trim().toLowerCase())
+      .filter(Boolean);
+    if (expected.length) {
       const sessionEmail = (data.session.user.email || '').trim().toLowerCase();
-      if (sessionEmail !== expectedEmail.trim().toLowerCase()) {
+      if (!expected.includes(sessionEmail)) {
         await client.auth.signOut();
         return false;
       }

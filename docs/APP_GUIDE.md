@@ -86,7 +86,7 @@ the app, GitHub or a chat.
   Users & Usage. The last admin cannot be demoted.
 - **Creator**: can queue sources, review clips, publish to their connected accounts; vault keys are
   read-only.
-- **Guest**: device-only session; signing out loses the workspace.
+- **Guest**: device-only session; bind Google or GitHub from **Settings → Account** to keep the same workspace on other devices. Signing out before binding loses the workspace.
 - **Free plan**: 50 MB per file, storage/media retention quotas, keep-alive and `pg_dump` backups —
   see [SUPABASE_FREE_PLAN_SETUP.md](SUPABASE_FREE_PLAN_SETUP.md). Clips past retention keep analytics
   but cannot be published again.

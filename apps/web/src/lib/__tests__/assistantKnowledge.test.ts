@@ -43,6 +43,8 @@ const CASES: Array<[query: string, topicId: string]> = [
   // Account, notifications, workspace, updates, admin
   ['switch account', 'account-and-sessions'],
   ['can i recover a guest account', 'account-and-sessions'],
+  ['link my guest account to google', 'account-and-sessions'],
+  ['bind guest account to github', 'account-and-sessions'],
   ['turn off notifications', 'notifications'],
   ['connect my own database', 'workspace-data-plane'],
   ['how do i update the app', 'app-updates'],
