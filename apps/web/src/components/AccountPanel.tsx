@@ -2,8 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { LogOut, Repeat, ShieldCheck } from 'lucide-react';
 import { Badge, Section } from './ui';
 import { useAuth } from '../contexts/AuthContext';
-import { getSupabaseConfig } from '../lib/supabase';
-import { projectRef, maskSecret } from '../lib/accountConnection';
 import { providerLabel } from '../lib/authErrors';
 
 type Confirmation = 'switch' | 'signout' | null;
@@ -37,8 +35,6 @@ export function AccountPanel() {
   const [confirmation, setConfirmation] = useState<Confirmation>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
 
-  const config = getSupabaseConfig();
-  const ref = projectRef(config.url);
   const email = isGuest ? 'Guest account' : profile?.email || user?.email || '—';
   const displayName =
     profile?.display_name || (isGuest ? 'Guest' : email.split('@')[0] || 'User');
@@ -96,12 +92,6 @@ export function AccountPanel() {
 
         <div className="mt-4">
           <DetailRow label="Sign-in method">{providerLabel(authProvider)}</DetailRow>
-          <DetailRow label="Workspace">
-            <span className="font-mono text-xs">{ref ? maskSecret(ref) : 'Not configured'}</span>
-          </DetailRow>
-          <DetailRow label="Anon key">
-            <span className="font-mono text-xs">{maskSecret(config.anonKey) || '—'}</span>
-          </DetailRow>
           <DetailRow label="Credentials">
             <span className={connectionSync === 'account' ? 'text-status-success' : undefined}>
               {syncLabel(connectionSync)}
@@ -139,7 +129,7 @@ export function AccountPanel() {
 
         <p className="flex items-center gap-1.5 text-text-muted text-[11px] mt-3">
           <ShieldCheck size={12} className="shrink-0" />
-          The project URL and anon key are attached to this account, not shared with other users.
+          Workspace credentials are attached to this account, not shared with other users.
         </p>
       </div>
 

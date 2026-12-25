@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Dashboard visual refresh**: weekly charts use Monday–Sunday ordering and rounded bars; System Status entries open related settings; workspace identifiers are masked and guest sessions show Guest.
+- **Dashboard visual refresh**: weekly charts use Monday–Sunday ordering and rounded bars; System Status entries open related settings; workspace identifiers and anon keys are hidden and guest sessions show Guest.
 - **Android launcher icon**: updated the launcher icon source to the supplied glowing play mark while retaining the existing in-app logo.
 - **Skeleton loading states across the app**: new `components/ui/Skeleton.tsx` primitives (`Skeleton`, `SkeletonText`, `SkeletonStatCard/Grid`, `SkeletonList`, `SkeletonToggleRows`, `SkeletonChart`, `SkeletonCard`, `LoadingRegion`) with a shared fade/glow `.skeleton` animation. Overview, Jobs, Clips, Publishing, Sources, Social Accounts, Analytics, Notifications, Users, Connections, Settings, Engines and AI Intelligence now paint layout-shaped placeholders instead of spinners, and the app boot screen mirrors the real shell. Each region is `role="status"` with `aria-busy`, decorative boxes are `aria-hidden`, and `prefers-reduced-motion` freezes the glow.
 - **Real AI Intelligence dashboard**: the page now counts your clips, average hook score, caption coverage and scored clips from the database, reads provider key status from the encrypted vault, and shows honest insight readiness (0/10 scored clips) instead of sample recommendations and a permanent "Awaiting API credentials" badge.

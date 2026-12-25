@@ -27,7 +27,6 @@ export function WorkspaceDbProvisioner() {
   const [supabasePat, setSupabasePat] = useState('');
   const [configured, setConfigured] = useState(false);
   const [isProvisioned, setIsProvisioned] = useState(false);
-  const [anonPreview, setAnonPreview] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState<'save' | 'provision' | 'verify' | 'link' | null>(null);
   const [workspaceEmail, setWorkspaceEmail] = useState('');
@@ -42,7 +41,6 @@ export function WorkspaceDbProvisioner() {
         if (!error && data?.configured) {
           setConfigured(true);
           setTargetUrl(data.targetSupabaseUrl || '');
-          setAnonPreview(data.anonKeyPreview || null);
           setIsProvisioned(Boolean(data.isProvisioned));
           setWorkspaceEmail(data.workspace?.email || '');
         }
@@ -75,7 +73,6 @@ export function WorkspaceDbProvisioner() {
         throw new Error(error?.message || data?.error || 'Failed to save database credentials.');
       }
       setConfigured(true);
-      setAnonPreview(data.anonKeyPreview);
       setTargetAnonKey('');
       setStatusMsg({ type: 'success', text: 'Target database credentials encrypted and saved to your account.' });
     } catch (err: unknown) {
@@ -246,7 +243,7 @@ export function WorkspaceDbProvisioner() {
           type="password"
           value={targetAnonKey}
           onChange={e => setTargetAnonKey(e.target.value)}
-          placeholder={anonPreview ? `Saved key: ${anonPreview} (enter new to replace)` : 'Target Supabase Anon Key (eyJ...)'}
+          placeholder={configured ? 'Saved key — enter a new anon key to replace it' : 'Target Supabase Anon Key (eyJ...)'}
           className="input-field text-xs font-mono"
         />
         <button type="submit" disabled={busy === 'save'} className="btn-primary py-2 px-4 text-xs w-full">
