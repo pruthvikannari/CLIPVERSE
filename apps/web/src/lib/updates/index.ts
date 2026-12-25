@@ -6,9 +6,8 @@ import {
   type ReleaseInfo,
 } from './core';
 
-export const UPDATE_REPO = 'pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App';
+export const UPDATE_REPO = 'pruthvikannari/CLIPVERSE';
 export const UPDATE_TAG = 'debug-latest';
-export const APK_ASSET = 'clipverse-debug.apk';
 
 /** Automatic checks are cheap but not free; GitHub allows 60 anonymous API calls/h. */
 export const AUTO_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
@@ -130,7 +129,7 @@ export async function fetchLatestRelease(signal?: AbortSignal): Promise<CheckRes
     }
 
     const payload = (await response.json()) as GitHubRelease;
-    const release = parseRelease(payload, APK_ASSET);
+    const release = parseRelease(payload);
     return {
       release,
       updateAvailable: isUpdateAvailable(CURRENT_BUILD, release),

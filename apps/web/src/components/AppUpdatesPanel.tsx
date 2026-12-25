@@ -1,16 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { AlertCircle, CheckCircle, Download, RefreshCw } from 'lucide-react';
+import { AlertCircle, CheckCircle, ChevronDown, ChevronUp, Download, RefreshCw } from 'lucide-react';
 import { Section, Toggle } from './ui';
 import { useUpdates } from '../contexts/UpdateContext';
-import { formatRelativeTime, shortCommit } from '../lib/updates/core';
-import { openExternal } from '../lib/external';
+import { formatRelativeTime, formatUserFriendlyNotes } from '../lib/updates/core';
 
 const PLATFORM_LABEL: Record<string, string> = {
-  android: 'Android (Capacitor)',
-  ios: 'iOS (Capacitor)',
-  web: 'Web browser',
+  android: 'Android App',
+  ios: 'iOS App',
+  web: 'Web App',
 };
+
+function triggerInAppDownload(url: string, filename: string) {
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.rel = 'noopener noreferrer';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
 
 export function AppUpdatesPanel() {
   const {
@@ -24,37 +33,45 @@ export function AppUpdatesPanel() {
     checkNow,
   } = useUpdates();
 
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
   const isChecking = status === 'checking';
-  const downloadUrl = release?.downloadUrl ?? release?.releaseUrl ?? null;
-  const buildLabel = current.number ? `build ${current.number}` : 'local build';
+  const downloadUrl = release?.downloadUrl ?? null;
   const platform = Capacitor.getPlatform();
+  const versionName = release?.version ? `v${release.version}` : release?.title || '';
+  const friendlyNotes = formatUserFriendlyNotes(release?.notes);
+
+  const handleDownload = () => {
+    if (!downloadUrl || downloading) return;
+    setDownloading(true);
+    try {
+      triggerInAppDownload(downloadUrl, release?.downloadName || 'CLIPVERSE-update.apk');
+    } finally {
+      window.setTimeout(() => setDownloading(false), 1800);
+    }
+  };
 
   return (
     <Section title="App updates">
-      <div className="card p-4">
+      <div className="card p-4 space-y-3">
         <div className="flex items-center justify-between gap-3 py-1">
-          <div>
-            <p className="text-text-primary text-sm font-medium">Installed version</p>
-            <p className="text-text-muted text-xs mt-0.5">
+          <div className="min-w-0">
+            <p className="text-text-primary text-sm font-medium break-words">Installed version</p>
+            <p className="text-text-muted text-xs mt-0.5 break-words">
               {PLATFORM_LABEL[platform] ?? platform}
             </p>
           </div>
-          <span className="text-text-primary text-sm font-mono text-right">
+          <span className="text-text-primary text-sm font-semibold shrink-0">
             v{current.version}
-            <span className="text-text-muted"> · {buildLabel}</span>
-            {current.commit && (
-              <span className="block text-text-muted text-[11px]">
-                {shortCommit(current.commit)}
-              </span>
-            )}
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-3 py-3 mt-1 border-t border-border-default">
-          <div>
-            <p className="text-text-primary text-sm font-medium">Check automatically</p>
-            <p className="text-text-muted text-xs mt-0.5">
-              Checks shortly after launch, then every 6 hours.
+        <div className="flex items-center justify-between gap-3 py-3 border-t border-border-default">
+          <div className="min-w-0">
+            <p className="text-text-primary text-sm font-medium break-words">Check automatically</p>
+            <p className="text-text-muted text-xs mt-0.5 break-words">
+              Checks for new app versions in the background.
             </p>
           </div>
           <Toggle
@@ -75,61 +92,63 @@ export function AppUpdatesPanel() {
             {isChecking ? 'Checking for updates…' : 'Check for updates'}
           </button>
 
-          <p className="text-text-muted text-xs mt-2 text-center">
+          <p className="text-text-muted text-xs mt-2 text-center break-words">
             Last checked: {formatRelativeTime(lastChecked)}
           </p>
 
           {status === 'available' && release && (
-            <div className="mt-3 p-3 rounded-xl bg-brand-accent/10 border border-brand-accent/35">
-              <p className="text-brand-accent text-sm font-semibold flex items-center gap-2">
-                <Download size={15} />
-                Update available{release.commit ? ` · ${shortCommit(release.commit)}` : ''}
-              </p>
-              {release.notes && (
-                <p className="text-text-secondary text-xs leading-relaxed mt-2 whitespace-pre-line">
-                  {release.notes}
+            <div className="mt-3 p-3.5 rounded-xl bg-brand-accent/10 border border-brand-accent/35 space-y-3">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <p className="text-brand-accent text-sm font-semibold flex items-center gap-2 break-words">
+                  <Download size={15} className="shrink-0" />
+                  <span>Update available{versionName ? ` · ${versionName}` : ''}</span>
                 </p>
-              )}
+              </div>
+
               {downloadUrl && (
                 <button
                   type="button"
-                  onClick={() => void openExternal(downloadUrl)}
-                  className="btn-primary w-full py-2.5 text-sm mt-3"
+                  onClick={handleDownload}
+                  disabled={downloading}
+                  className="btn-primary w-full py-2.5 text-sm disabled:opacity-70"
                 >
                   <Download size={16} />
-                  Download update
+                  {downloading ? 'Starting download…' : 'Download update'}
                 </button>
               )}
-              {release.releaseUrl && (
+
+              <div>
                 <button
                   type="button"
-                  onClick={() => void openExternal(release.releaseUrl)}
-                  className="text-text-muted hover:text-text-primary text-xs underline underline-offset-2 mt-2 mx-auto block"
+                  onClick={() => setNotesOpen(prev => !prev)}
+                  aria-expanded={notesOpen}
+                  className="w-full flex items-center justify-between gap-2 text-text-secondary hover:text-text-primary text-xs font-medium py-1.5 px-1 transition-colors"
                 >
-                  What changed
+                  <span>What changed</span>
+                  {notesOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                 </button>
-              )}
+                {notesOpen && (
+                  <div className="mt-1.5 p-3 rounded-lg bg-bg-primary/70 border border-border-subtle text-text-secondary text-xs leading-relaxed whitespace-pre-line break-words">
+                    {friendlyNotes || 'Bug fixes, performance improvements, and smoother UI experience.'}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
           {status === 'current' && (
-            <p className="mt-3 flex items-center justify-center gap-2 text-status-success text-xs">
-              <CheckCircle size={14} />
-              You are on the latest build.
+            <p className="mt-3 flex items-center justify-center gap-2 text-status-success text-xs break-words">
+              <CheckCircle size={14} className="shrink-0" />
+              <span>You are on the latest version.</span>
             </p>
           )}
 
           {status === 'error' && error && (
-            <p className="mt-3 flex items-start justify-center gap-2 text-status-error text-xs leading-relaxed">
+            <p className="mt-3 flex items-start justify-center gap-2 text-status-error text-xs leading-relaxed break-words">
               <AlertCircle size={14} className="shrink-0 mt-0.5" />
-              {error}
+              <span>{error}</span>
             </p>
           )}
-
-          <p className="text-text-muted text-[11px] leading-relaxed mt-3">
-            Updates arrive as a new APK. Your account, clips and settings stay in your Supabase
-            project, so installing one does not sign you out.
-          </p>
         </div>
       </div>
     </Section>

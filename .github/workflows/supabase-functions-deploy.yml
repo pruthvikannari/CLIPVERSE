@@ -1,0 +1,91 @@
+name: Deploy Supabase Edge Functions
+
+# Deploying Edge Functions normally needs the Supabase CLI on your machine.
+# This workflow does it from GitHub instead, so setup can be completed from a
+# phone: Actions → "Deploy Supabase Edge Functions" → Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      functions:
+        description: 'Space-separated function folder names (blank = all)'
+        required: false
+        default: ''
+  # `workflow_dispatch` only appears in the Actions UI once this file is on the
+  # default branch, so function changes on a feature branch deploy through this
+  # push trigger instead. Editing the workflow itself also triggers a deploy.
+  push:
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/config.toml'
+      - '.github/workflows/supabase-functions-deploy.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-functions-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy Edge Functions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Resolve function list
+        id: list
+        run: |
+          requested="${{ inputs.functions }}"
+          if [ -z "$requested" ]; then
+            requested="$(find supabase/functions -mindepth 1 -maxdepth 1 -type d ! -name '_*' -printf '%f\n' | sort | tr '\n' ' ')"
+          fi
+          echo "functions=$requested" >> "$GITHUB_OUTPUT"
+          echo "Deploying: $requested"
+
+      # The vault encrypts every stored anon key with ENCRYPTION_KEY, so the
+      # function is useless without it. Only the secret *names* are listed (the
+      # CLI prints digests, never values). When the key is missing it is
+      # generated here and stored in Supabase Edge Function secrets — never in
+      # this repository and never in the logs. Rotating it later invalidates
+      # every saved anon key, so an existing value is never touched.
+      - name: Ensure ENCRYPTION_KEY exists
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          names="$(supabase secrets list --project-ref "$PROJECT_REF")"
+          echo "$names"
+          if printf '%s\n' "$names" | grep -q 'ENCRYPTION_KEY'; then
+            echo "ENCRYPTION_KEY already set."
+            exit 0
+          fi
+          key="$(dd if=/dev/urandom bs=256 count=1 2>/dev/null | LC_ALL=C tr -dc 'A-Za-z0-9' | cut -c1-48)"
+          if [ "${#key}" -lt 32 ]; then
+            echo "::error::Could not generate an encryption key."
+            exit 1
+          fi
+          supabase secrets set --project-ref "$PROJECT_REF" --yes ENCRYPTION_KEY="$key"
+          echo "Generated ENCRYPTION_KEY ($((${#key})) chars) and stored it in Supabase Edge Function secrets."
+
+      - name: Deploy functions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$PROJECT_REF" ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_REF secrets are required."
+            exit 1
+          fi
+          for fn in ${{ steps.list.outputs.functions }}; do
+            echo "::group::Deploying $fn"
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --yes
+            echo "::endgroup::"
+          done
+

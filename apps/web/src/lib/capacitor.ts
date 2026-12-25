@@ -4,6 +4,15 @@ import { Network } from '@capacitor/network';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { supabase } from './supabase';
 
+/**
+ * Push registration crashes the Android process when the APK was built without
+ * `google-services.json`: `PushNotifications.register()` calls
+ * `FirebaseMessaging.getInstance()`, which throws "Default FirebaseApp is not
+ * initialized", and Capacitor rethrows that as an uncaught RuntimeException.
+ * The flag keeps the call out of builds that have no Firebase config.
+ */
+const PUSH_ENABLED = import.meta.env.VITE_PUSH_ENABLED === 'true';
+
 export async function initCapacitorPlugins(userId?: string) {
   if (!Capacitor.isNativePlatform()) return;
 
@@ -14,7 +23,7 @@ export async function initCapacitorPlugins(userId?: string) {
     // StatusBar unavailable on some devices
   }
 
-  if (userId) {
+  if (userId && PUSH_ENABLED) {
     try {
       const perm = await PushNotifications.checkPermissions();
       if (perm.receive === 'prompt') {

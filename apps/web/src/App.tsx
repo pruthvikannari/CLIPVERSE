@@ -5,9 +5,15 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { UpdateProvider } from './contexts/UpdateContext';
 import { UpdateBanner } from './components/UpdateBanner';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { initCapacitorPlugins, subscribeNetworkStatus } from './lib/capacitor';
 import { AppShell } from './components/layout/AppShell';
-import { SetupAssistant } from './components/SetupAssistant';
+import {
+  LoadingRegion, Skeleton, SkeletonStatGrid, SkeletonChart, SkeletonList,
+} from './components/ui';
+import { ReportProblemModal } from './components/ReportProblemModal';
+import { ProfileOnboardingModal } from './components/ProfileOnboardingModal';
+import { subscribeShakeGesture } from './lib/shakeDetector';
 import { LoginPage } from './pages/LoginPage';
 import { SetupPage } from './pages/SetupPage';
 import { OverviewPage } from './pages/OverviewPage';
@@ -19,7 +25,6 @@ import { PublishingPage } from './pages/PublishingPage';
 import { SocialAccountsPage } from './pages/SocialAccountsPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { AIIntelligencePage } from './pages/AIIntelligencePage';
-import { ClippingEnginesPage } from './pages/ClippingEnginesPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { UserManagementPage } from './pages/UserManagementPage';
@@ -35,7 +40,9 @@ function AppRoutes() {
   }, []);
 
   useEffect(() => {
-    initCapacitorPlugins(user?.id);
+    initCapacitorPlugins(user?.id).catch(() => {
+      // Capacitor plugin init failures must not crash the app.
+    });
   }, [user?.id]);
 
   const offlineBanner = !isOnline ? (
@@ -46,13 +53,31 @@ function AppRoutes() {
   ) : null;
 
   if (isLoading) {
+    // Boot placeholder mirrors the app shell so the first paint has no jump.
     return (
-      <div className="flex items-center justify-center h-full bg-bg-primary">
-        <div className="text-center">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-brand flex items-center justify-center mx-auto mb-4 animate-pulse">
-            <span className="text-white font-bold text-lg">CV</span>
+      <div className="h-full bg-bg-primary flex flex-col">
+        <div className="md:hidden flex items-center justify-between gap-3 px-4 pt-[calc(0.5rem+env(safe-area-inset-top,0px))] pb-3 border-b border-border-subtle">
+          <div className="flex items-center gap-2.5">
+            <Skeleton rounding="lg" className="h-8 w-8" />
+            <Skeleton rounding="full" className="h-3 w-28" />
           </div>
-          <p className="text-text-secondary text-sm">Loading CLIPVERSE...</p>
+          <Skeleton rounding="full" className="h-8 w-8" />
+        </div>
+        <LoadingRegion label="Loading CLIPVERSE" className="flex-1 overflow-hidden">
+          <div className="p-4 md:p-8 max-w-5xl mx-auto w-full space-y-6">
+            <div className="space-y-3">
+              <Skeleton rounding="xl" className="h-9 w-52 max-w-full" />
+              <Skeleton rounding="full" className="h-3 w-40" />
+            </div>
+            <SkeletonStatGrid count={4} columns="grid-cols-2 gap-3" accentFirst />
+            <SkeletonChart height={150} />
+            <SkeletonList rows={3} media="avatar" lines={1} />
+          </div>
+        </LoadingRegion>
+        <div className="md:hidden flex items-center justify-around px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] border-t border-border-subtle">
+          {[0, 1, 2, 3, 4].map(tab => (
+            <Skeleton key={tab} rounding="lg" className="h-8 w-12" />
+          ))}
         </div>
       </div>
     );
@@ -102,39 +127,55 @@ function AppRoutes() {
   }
 
   return (
-    <NotificationProvider>
-      <div className="flex flex-col h-full">
-        {offlineBanner}
-        <div className="flex-1 min-h-0">
-          <AppShell>
-        <Routes>
-          <Route path="/" element={<Navigate to="/overview" replace />} />
-          <Route path="/overview" element={<OverviewPage />} />
-          <Route path="/discover" element={<DiscoverPage />} />
-          <Route path="/sources" element={<SourcesPage />} />
-          <Route path="/jobs" element={<ClippingJobsPage />} />
-          <Route path="/clips" element={<ClipsLibraryPage />} />
-          <Route path="/publishing" element={<PublishingPage />} />
-          <Route path="/social-accounts" element={<SocialAccountsPage />} />
-          <Route path="/analytics" element={<AnalyticsPage />} />
-          <Route path="/ai-intelligence" element={<AIIntelligencePage />} />
-          <Route path="/engines" element={<ClippingEnginesPage />} />
-          <Route path="/notifications" element={<NotificationsPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          {profile?.role === 'admin' && (
-            <Route path="/users" element={<UserManagementPage />} />
-          )}
-          <Route path="/connections" element={<ConnectionsPage />} />
-          <Route path="*" element={<Navigate to="/overview" replace />} />
-          </Routes>
-          </AppShell>
+    <ErrorBoundary>
+      <NotificationProvider>
+        <div className="flex flex-col h-full">
+          {offlineBanner}
+          <div className="flex-1 min-h-0">
+            <AppShell>
+          <Routes>
+            <Route path="/" element={<Navigate to="/overview" replace />} />
+            <Route path="/overview" element={<OverviewPage />} />
+            <Route path="/discover" element={<DiscoverPage />} />
+            <Route path="/sources" element={<SourcesPage />} />
+            <Route path="/jobs" element={<ClippingJobsPage />} />
+            <Route path="/clips" element={<ClipsLibraryPage />} />
+            <Route path="/publishing" element={<PublishingPage />} />
+            <Route path="/social-accounts" element={<SocialAccountsPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/ai-intelligence" element={<AIIntelligencePage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            {profile?.role === 'admin' && (
+              <Route path="/users" element={<UserManagementPage />} />
+            )}
+            <Route path="/connections" element={<ConnectionsPage />} />
+            <Route path="*" element={<Navigate to="/overview" replace />} />
+            </Routes>
+            </AppShell>
+          </div>
+          <ProfileOnboardingModal />
         </div>
-      </div>
-    </NotificationProvider>
+      </NotificationProvider>
+    </ErrorBoundary>
   );
 }
 
 export default function App() {
+  const [reportOpen, setReportOpen] = useState(false);
+
+  useEffect(() => {
+    const unsubShake = subscribeShakeGesture(() => setReportOpen(true), {
+      isModalOpen: () => reportOpen,
+    });
+    const openHandler = () => setReportOpen(true);
+    window.addEventListener('clipverse:open-report-modal', openHandler);
+    return () => {
+      unsubShake();
+      window.removeEventListener('clipverse:open-report-modal', openHandler);
+    };
+  }, [reportOpen]);
+
   return (
     <BrowserRouter>
       <AuthProvider>
@@ -145,8 +186,7 @@ export default function App() {
               <AppRoutes />
             </div>
           </div>
-          {/* Setup guidance must be reachable before login, during setup, and after revocation. */}
-          <SetupAssistant />
+          <ReportProblemModal open={reportOpen} onClose={() => setReportOpen(false)} />
         </UpdateProvider>
       </AuthProvider>
     </BrowserRouter>

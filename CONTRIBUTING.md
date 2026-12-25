@@ -29,7 +29,7 @@ Branch names should be lowercase and hyphen-delimited (e.g., `feature/video-segm
 ### 3. Local Setup
 1. Clone the repository:
    ```bash
-   git clone https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App.git
+   git clone https://github.com/pruthvikannari/CLIPVERSE.git
    cd CLIPVERSE---A-Clipping-Automation-App
    ```
 2. Checkout the integration branch:

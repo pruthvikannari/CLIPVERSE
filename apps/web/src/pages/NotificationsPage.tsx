@@ -1,6 +1,6 @@
 import React from 'react';
 import { Bell, CheckCheck, Film, Send, AlertCircle, TrendingUp, Shield, Zap } from 'lucide-react';
-import { PageHeader, Section, Badge, EmptyState, LoadingSpinner } from '../components/ui';
+import { PageHeader, EmptyState, LoadingRegion, SkeletonList } from '../components/ui';
 import { useNotifications } from '../contexts/NotificationContext';
 
 const ICON_MAP: Record<string, React.ReactNode> = {
@@ -24,13 +24,13 @@ function timeAgo(date: string) {
 }
 
 export function NotificationsPage() {
-  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
+  const { notifications, unreadCount, markAsRead, markAllAsRead, isLoading } = useNotifications();
 
   return (
     <div className="p-4 md:p-6 max-w-5xl mx-auto">
       <PageHeader
         title="Notifications"
-        subtitle={unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
+        subtitle={isLoading ? 'Loading…' : unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
         action={
           unreadCount > 0 ? (
             <button onClick={markAllAsRead} className="btn-secondary py-2 px-4 text-sm">
@@ -40,14 +40,18 @@ export function NotificationsPage() {
         }
       />
 
-      {notifications.length === 0 ? (
+      {isLoading ? (
+        <LoadingRegion label="Loading notifications">
+          <SkeletonList rows={4} media="icon" lines={2} />
+        </LoadingRegion>
+      ) : notifications.length === 0 ? (
         <EmptyState
           icon={<Bell size={24} className="text-text-muted" />}
           title="No Notifications"
           description="You'll be notified when clips are generated, published, or when anything needs your attention."
         />
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-2 animate-fade-in">
           {notifications.map(notif => (
             <div
               key={notif.id}

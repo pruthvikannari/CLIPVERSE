@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Radio, Trash2, Power, Youtube, AlertCircle, CheckCircle } from 'lucide-react';
-import { PageHeader, Section, Badge, EmptyState, LoadingSpinner } from '../components/ui';
-import { supabase, Database } from '../lib/supabase';
+import {
+  PageHeader, Section, Badge, EmptyState, LoadingRegion, SkeletonList,
+} from '../components/ui';
+import { db } from '../lib/db';
+import type { Database } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 
 type Source = Database['public']['Tables']['video_sources']['Row'];
@@ -13,7 +16,7 @@ export function SourcesPage() {
   const [form, setForm] = useState({ name: '', url: '', source_type: 'youtube_channel', category: 'gaming', auto_discover: true, discovery_frequency_hours: 6 });
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { user } = useAuth();
+  const { user, dataUserId } = useAuth();
 
   useEffect(() => {
     fetchSources();
@@ -21,7 +24,7 @@ export function SourcesPage() {
 
   async function fetchSources() {
     setIsLoading(true);
-    const { data } = await supabase.from('video_sources').select('*').order('created_at', { ascending: false });
+    const { data } = await db().from('video_sources').select('*').order('created_at', { ascending: false });
     setSources((data || []) as Source[]);
     setIsLoading(false);
   }
@@ -31,8 +34,8 @@ export function SourcesPage() {
     if (!form.name || !form.url) { setError('Name and URL are required.'); return; }
     setIsSaving(true);
     setError(null);
-    const { error: err } = await supabase.from('video_sources').insert({
-      owner_id: user!.id,
+    const { error: err } = await db().from('video_sources').insert({
+      owner_id: dataUserId ?? user!.id,
       name: form.name,
       url: form.url,
       source_type: form.source_type as Source['source_type'],
@@ -49,13 +52,13 @@ export function SourcesPage() {
   }
 
   async function toggleSource(id: string, isActive: boolean) {
-    await supabase.from('video_sources').update({ is_active: !isActive }).eq('id', id);
+    await db().from('video_sources').update({ is_active: !isActive }).eq('id', id);
     setSources(prev => prev.map(s => s.id === id ? { ...s, is_active: !isActive } : s));
   }
 
   async function deleteSource(id: string) {
     if (!confirm('Delete this source? Existing jobs will not be affected.')) return;
-    await supabase.from('video_sources').delete().eq('id', id);
+    await db().from('video_sources').delete().eq('id', id);
     setSources(prev => prev.filter(s => s.id !== id));
   }
 
@@ -122,7 +125,9 @@ export function SourcesPage() {
 
       {/* Sources List */}
       {isLoading ? (
-        <div className="flex justify-center py-16"><LoadingSpinner size="lg" /></div>
+        <LoadingRegion label="Loading video sources">
+          <SkeletonList rows={3} media="icon" lines={2} actions />
+        </LoadingRegion>
       ) : sources.length === 0 ? (
         <EmptyState
           icon={<Radio size={24} className="text-text-muted" />}
@@ -131,12 +136,12 @@ export function SourcesPage() {
           action={<button onClick={() => setShowAdd(true)} className="btn-primary">Add Source</button>}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3 animate-fade-in">
           {sources.map(source => (
             <div key={source.id} className="card p-4">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-xl bg-bg-elevated flex items-center justify-center shrink-0 mt-0.5">
-                  <Youtube size={18} className="text-red-400" />
+                  <Youtube size={18} className="text-status-error" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-0.5">

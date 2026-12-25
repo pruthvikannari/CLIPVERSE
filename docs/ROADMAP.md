@@ -29,7 +29,12 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 | Phase 10 | Live Cloud Testing, Gradle APK Verification & GitHub Release Delivery | In Progress — Debug APK verified; Release APK awaiting signing secrets |
 | Phase 11 | Public Launch: self-signup, admin revocation, per-user usage, in-app setup assistant | Implemented (Awaiting Supabase secrets to enable in a live APK) |
 | Phase 12 | Lime-on-black redesign + Supabase Free-plan guardrails + admin promotion | Implemented — 0003, retention worker, keep-alive/backup workflows, admin role grant |
-| Phase 13 | Google/GitHub/guest accounts, per-account credentials, in-app update checker | Implemented — 0004, OAuth deep link, account panel, `debug-latest` release check |
+| Phase 13 | Google/GitHub/guest accounts, per-account credentials, in-app update checker | Implemented — 0004, OAuth deep link, account panel, guest identity binding, `debug-latest` release check |
+| Phase 14 | Independent CLIPVERSE gameplay engine and post-publish scoring | Implemented in code — 0005, gaming mode, public URL ingestion, analytics sync; live migration/provider verification pending |
+| Phase 15 | Auth hardening + Central Auth & DB Credential Vault + Zero-CLI DB Template | Implemented — provider errors, email redirects, error boundary, forgot password, resend, rate limits; central auth, encrypted credential vault, auto-provision Edge Functions, workspace template SQL |
+| Phase 16 | Workspace data plane (run queries against each user's own project) + multi-device sync: QR transfer and encrypted backup import/export | **Partially implemented** — data-plane switch done, worker/QR/backup pending |
+| Phase 17 | Design-system consistency + skeleton loading states | Implemented — shared primitives, all data screens converted |
+| Phase 18 | Dashboard visual refresh, assistant navigation, unified branding, hidden workspace identifiers & guest account binding | Implemented — local type-check, 90 tests, web build pass; live Supabase linking and APK test pending |
 
 ---
 
@@ -68,14 +73,26 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 
 ### 3d. Accounts & In-App Updates (Phase 13)
 - [x] Login/signup offers **Google**, **GitHub**, **guest** and email & password in both modes (`LoginPage.tsx`)
-- [x] `AuthContext`: `signInWithProvider`, `continueAsGuest`, `authProvider`, `isGuest`, friendly provider errors (`lib/authErrors.ts`)
+- [x] `AuthContext`: `signInWithProvider`, `linkWithProvider`, `continueAsGuest`, `authProvider`, `isGuest`, friendly provider errors (`lib/authErrors.ts`)
 - [x] Android OAuth through `@capacitor/browser` + `clipverse://auth-callback` deep link (manifest patched in CI), web through PKCE redirect (`detectSessionInUrl`)
 - [x] `supabase/migrations/0004_account_connections.sql`: `user_connections` (owner-only RLS, https/length checks) and OAuth/guest-aware `handle_new_user()`
-- [x] Settings → **Account**: provider/role badges, workspace ref, masked anon key, credential sync status, guest warning, **Switch account**, **Sign out** with confirmation
+- [x] Guest account binding: Settings → **Account → Bind this guest account** links Google or GitHub with `supabase.auth.linkIdentity` on web (PKCE redirect) and Android (`clipverse://auth-callback` deep link); keeps the same user id, workspace credentials, clips and settings, syncs the guest profile email/name/avatar from the provider, and preserves the guest's workspace session across reloads
+- [x] Actionable linking errors: disabled Manual Linking and identities already linked to another account are explained in Settings → Account, including web/deep-link callback errors (`readAuthRedirectError`)
+- [x] Settings → **Account**: provider/role badges, credential sync status, **Bind this guest account** for guests, **Switch account**, **Sign out** with confirmation; workspace identifiers and anon keys are hidden
 - [x] In-app update checker: baked version/commit/time, public GitHub release fetch, 6-hour auto-check, foreground re-check, dismissible banner, **Settings → App updates** with manual check and APK link
 - [x] Android workflow: `versionCode` from run number, release body with commit SHA, deep-link intent filter
+- [x] Versioned APK filenames: `CLIPVERSE-debug-v<version>.apk`, `CLIPVERSE-demo-v<version>.apk`, and `CLIPVERSE-release-v<version>.apk` (root `package.json` is the version source; demo APK naming is reserved for a future demo APK workflow)
 - [x] Unit tests for release parsing/comparison and error mapping (`pnpm --filter @clipverse/web test`)
-- [ ] Live OAuth/guest and update-prompt test on a device against a real Supabase project
+- [ ] Live OAuth/guest, guest→Google/GitHub linking and update-prompt test on a device against a real Supabase project (requires **Manual Linking** enabled in Supabase Auth settings)
+
+### 3e. Gameplay Engine & Scoring (Phase 14)
+- [x] Gaming/general job mode with optional game title and gameplay-focused highlight guidance
+- [x] Public URL ingestion through `yt-dlp` with direct-video content-type validation and no DRM/auth bypass
+- [x] Post-publish analytics baseline and periodic YouTube/TikTok/Meta metric adapters
+- [x] `0005_gameplay_and_performance_scoring.sql`: bounded 0–100 performance score recalculated by analytics triggers
+- [x] Clips Library displays post-publish performance score
+- [ ] Apply migration 0005 to every customer-owned Supabase project
+- [ ] Live test with gameplay videos and real social analytics from target platforms
 
 ### 3c. Supabase Free-plan Compliance (Phase 12)
 - [x] `0003_free_plan_guardrails.sql`: 50 MB/file bucket cap + MIME allowlist, per-user and global storage quotas, `admin_storage_usage()`, retention columns, `housekeeping()`
@@ -105,3 +122,64 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 - [x] Live README badges (CI, stars, forks, issues, last commit) read straight from GitHub
 - [x] `demo-video.yml`: Playwright records the real Setup Assistant and publishes the MP4 + poster to `demo-latest`
 - [x] APK/keep-alive workflows accept `VITE_SUPABASE_*` or legacy `SUPABASE_*` secret names
+
+### 6. Phase 15 — Auth Hardening + Central Auth & DB Credential Vault + Zero-CLI DB Template (Completed)
+- [x] Google/GitHub provider error translation: actionable messages (enable provider, add redirect URLs)
+- [x] Guest sign-in error: explain how to enable Anonymous sign-ins in Supabase
+- [x] Email signup: explicit `emailRedirectTo` (`clipverse://auth-callback` native, `window.location.origin` web)
+- [x] Global React error boundary: friendly fallback, "Try again", "Return to sign in", version/commit display
+- [x] Forgot password flow: email input → `resetPasswordForEmail` → recovery screen → `updateUser({password})` (min 8 chars)
+- [x] Resend confirmation email: 60s cooldown, generic success, "already confirmed" handling
+- [x] Auth email rate limit: Edge Function `auth-email-guard` + migration `0006_auth_email_rate_limits.sql` (10/rolling 24h, SHA-256 hash)
+- [x] Android APK signing fix: stable debug keystore from GitHub Secrets, `versionCode` bump
+- [x] Versioned APK filenames: confirm `CLIPVERSE-debug-v${VERSION}.apk` / `release-v${VERSION}.apk`
+- [x] Update checker rewrite: match `CLIPVERSE-debug-v*.apk`, extract version, pick newest semver, legacy fallback
+- [x] Login UI polish: clear Google/GitHub/guest/email/signup/forgot/resend, actionable errors, no raw JSON
+- [x] Android post-login crash: `PushNotifications.register()` gated behind `VITE_PUSH_ENABLED` (no `google-services.json` → no Firebase call, no crash)
+- [x] Sign-up UX: live password strength meter (Weak/Medium/Strong + missing rules) and rewritten helper copy
+- [x] AI key guide: Setup Assistant routes API-key questions to a dedicated AI-provider topic, Clipping Engines links to Connections, `docs/AI_KEYS_SETUP.md` covers OpenAI/Claude/Deepgram + worker fallback
+- [x] Whole-app assistant: knowledge base covers every screen (Discover, Sources, Jobs, Clips, Publishing, Social Accounts, Analytics, AI Intelligence, Engines, Notifications, Connections, Settings, Users), social OAuth per platform, publishing/clip/analytics troubleshooting, roles and security; `docs/APP_GUIDE.md` added; 79 tests
+- [x] Documentation updates: README, PHONE_SETUP, SUPABASE_FREE_PLAN_SETUP, ARCHITECTURE, ROADMAP, CHANGELOG, .env.example
+- [x] Central Auth: Central Supabase login (email/password, Google, GitHub, guest) — users log in immediately without setup screen
+- [x] Encrypted Credential Vault: `user_database_credentials` table, AES-256-GCM encryption, RLS owner-only access
+- [x] Edge Functions: `store-user-db` (save/encrypt/get/delete credentials), `provision-user-db` (auto-provision via Supabase Management API with one-time PAT, verify required tables)
+- [x] Zero-CLI DB Template: `supabase/templates/user_workspace_template.sql` (combined idempotent migrations 0001–0006, tables, triggers, RLS, seed rows)
+- [x] Template links: `lib/workspaceTemplate.ts` prefers the `?content=` prefill URL only for small SQL; the 58 KB template exceeds the Android intent limit, so `workspaceTemplateEditorUrl()` falls back to the plain SQL Editor and the UI offers **Copy Template SQL**
+- [x] One-tap template install: `provision-user-db` runs the template via the Management API with a transient `sbp_` PAT
+- [x] Frontend `WorkspaceDbProvisioner.tsx`: save target DB creds, one-tap install, copy template SQL + plain SQL Editor link + template file link, verify tables
+- [x] Central vault in normal migration history (`0007`), excluded from the user template
+- [x] `supabase-functions-deploy.yml`: deploy Edge Functions from the Actions tab (no local CLI)
+- [x] Setup Assistant: APK-build topic removed; "Create database from template" topic with an inline **Copy template SQL** action plus short SQL Editor / project / API links
+
+### 7. Phase 16 — Workspace data plane & multi-device sync (Planned)
+- [x] **Workspace sign-in**: create/sign into an account inside the user's own project; password stored AES-256-GCM encrypted (`0008`, `lib/workspace.ts`)
+- [x] **Data-plane switch**: `db()` routes sources, clipping jobs and clips to the workspace project (experimental, off by default)
+- [ ] **Worker + publishing on per-user databases**: worker signs in with the linked workspace account (never a stored service key), publishes/analytics move over, then the switch becomes the default
+- [ ] **QR code transfer**: Export connection config (Supabase URL + anon key) as QR from Settings → Account; scan on new device to auto-fill Setup
+- [ ] **Encrypted backup file**: Export `clipverse-config.json` (AES-256-GCM encrypted with user passphrase) containing provider + Supabase credentials; import on new device
+- [ ] **Security**: No central registry; credentials never leave user control; local-only encryption; passphrase never stored
+- [ ] **UX**: Settings → Account → "Transfer to another device" → shows QR + offers encrypted file download
+- [ ] **Compatibility**: Works with Google, GitHub, email, and guest (guest can bind an identity first; warn before sign-out while unbound)
+### 8. Phase 17 — Design-system consistency & skeleton loading states (Completed)
+- [x] Shared skeleton primitives: `components/ui/Skeleton.tsx` (`Skeleton`, `SkeletonText`, `SkeletonStatCard`, `SkeletonStatGrid`, `SkeletonList`, `SkeletonToggleRows`, `SkeletonChart`, `SkeletonCard`, `LoadingRegion`) with a fade/glow `.skeleton` animation in `index.css`; reduced motion freezes it and `LoadingRegion` announces `aria-busy`
+- [x] Overview: stat cards, system status rows, chart and recent jobs paint as skeletons instead of a centred spinner
+- [x] Jobs, Clips, Publishing, Sources, Social Accounts, Analytics, Notifications, Users, Engines and AI Intelligence: layout-shaped skeletons replace every page-level spinner; background refreshes no longer re-flash (Jobs, Clips)
+- [x] Connections: field cards, status badges and action rows show skeletons until vault statuses load, so nothing flashes "Disconnected"
+- [x] Settings: notification and automation toggles show skeleton rows until `user_settings` resolves
+- [x] Notifications: `NotificationContext` exposes `isLoading`, so the empty state no longer appears before the first fetch
+- [x] App boot: shell-shaped skeleton (header, hero, stats, chart, list, tab bar) replaces the pulsing "CV" spinner
+- [x] AI Intelligence: removed the fabricated recommendations/statuses; the page now reports real clip counts, hook-score average, caption coverage, vault key status and insight readiness, and links to Connections instead of "Settings → Connections"
+- [x] Social Accounts: OAuth warning only appears on a real failure; the info panel otherwise explains the consent flow; platform colours/labels come from one `lib/platforms.ts` map shared with Publishing
+- [x] Design tokens: `ink` colour for lime-on-dark text, chart palette/tooltips centralised in `lib/chartTheme.ts` (no hardcoded hex in Overview/Analytics), raw Tailwind palette classes removed, 10px labels raised to 11px
+- [x] Assistant launcher: raised above the mobile tab bar (`bottom: 5.25rem + safe-area`) instead of covering it
+
+### 9. Phase 18 — Visual refresh, assistant navigation, unified branding & guest binding (Completed locally; live verification pending)
+- [x] Monday-first dashboard charts (Monday–Sunday ordering, app-styled rounded bars) and clickable System Status rows that open their related Settings section
+- [x] Hidden workspace identifiers and anon key previews in Settings → Account and `WorkspaceDbProvisioner`; guest sessions show a **Guest** badge
+- [x] Unified glowing play mark for the Android launcher/adaptive foreground/splash, web/PWA icons and in-app header; black adaptive launcher background
+- [x] Mobile navigation: removed the "More" tab; AI Assistant is a lime-outline nav item in the desktop sidebar and mobile "All sections" sheet with active/open glow; dialog mounted once in `AppShell`
+- [x] Guest account binding to Google/GitHub in Settings → Account (`linkIdentity`), preserving the same user id/workspace/data; covers web + Android deep links, profile sync, workspace-session restore and actionable linking errors
+- [x] Assistant knowledge updated (guest binding steps, Manual Linking requirement) and unit tests added (90 tests)
+- [x] Docs updated: README, CHANGELOG, ARCHITECTURE, APP_GUIDE, CENTRAL_AUTH_SETUP, SUPABASE_FREE_PLAN_SETUP, ROADMAP, SESSION_HANDOVER, AGENT_WORK_LOG
+- [ ] Enable **Manual Linking** in the live Supabase project and run a live guest→Google/GitHub binding test on web and device (confirm same user id, workspace, clips and reload restore)
+- [ ] Merge `feature/dashboard-visual-refresh` → `develop`/`main` and build/install the APK through GitHub Actions

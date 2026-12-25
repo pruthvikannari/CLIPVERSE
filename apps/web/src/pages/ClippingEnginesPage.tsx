@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Cpu, CheckCircle, AlertCircle, ExternalLink, ChevronDown, ChevronUp, Star, Shield } from 'lucide-react';
-import { PageHeader, Badge } from '../components/ui';
+import { Cpu, CheckCircle, AlertCircle, ExternalLink, ChevronDown, ChevronUp, Star, Shield, KeyRound, ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { PageHeader, Badge, LoadingRegion, SkeletonList } from '../components/ui';
 import { useAuth } from '../contexts/AuthContext';
 
 interface EngineConfig {
@@ -120,13 +121,15 @@ export function ClippingEnginesPage() {
   const isAdmin = profile?.role === 'admin';
   const [expanded, setExpanded] = useState<string | null>(null);
   const [engines, setEngines] = useState<EngineConfig[]>(DEFAULT_ENGINES);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    supabase
-      .from('clipping_engines')
-      .select('*')
-      .then(({ data }) => {
-        if (!data || data.length === 0) return;
+    let active = true;
+
+    async function loadEngines() {
+      const { data } = await supabase.from('clipping_engines').select('*');
+      if (!active) return;
+      if (data && data.length > 0) {
         setEngines(prev =>
           prev.map(eng => {
             const dbRow = data.find(r => r.id === eng.id);
@@ -144,7 +147,12 @@ export function ClippingEnginesPage() {
             };
           })
         );
-      });
+      }
+      setIsLoading(false);
+    }
+
+    loadEngines();
+    return () => { active = false; };
   }, []);
 
   async function syncEngineRow(eng: EngineConfig) {
@@ -206,13 +214,38 @@ export function ClippingEnginesPage() {
         subtitle="Modular clipping engine adapters, quotas, and fallback routing"
       />
 
+      <div className="p-3.5 rounded-xl bg-brand-accent/10 border border-brand-accent/25 mb-6">
+        <div className="flex items-start gap-2.5">
+          <KeyRound size={15} className="text-brand-accent-soft mt-0.5 shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-text-primary text-xs font-semibold">Add your AI key before the first job</p>
+            <p className="text-text-secondary text-xs leading-relaxed mt-1">
+              The built-in engine needs an OpenAI key (Whisper + GPT-4o); Claude and Deepgram are
+              optional. Keys are encrypted in your vault — never in the APK.
+            </p>
+            <Link
+              to="/connections"
+              className="inline-flex items-center gap-1 text-brand-accent hover:text-brand-accent-soft text-xs font-semibold mt-2"
+            >
+              Connections → AI &amp; Transcription Providers
+              <ArrowRight size={12} />
+            </Link>
+          </div>
+        </div>
+      </div>
+
       <div className="p-3 rounded-xl bg-status-info/10 border border-status-info/20 mb-6">
         <p className="text-status-info text-xs leading-relaxed">
-          <strong>Modular Adapter Contract:</strong> Disabling an engine preserves all historical clips and analytics. Only verified APIs can run automated cloud jobs. Configure keys in Connections.
+          <strong>Modular Adapter Contract:</strong> Disabling an engine preserves all historical clips and analytics. Only verified APIs can run automated cloud jobs.
         </p>
       </div>
 
-      <div className="space-y-3">
+      {isLoading ? (
+        <LoadingRegion label="Loading clipping engines">
+          <SkeletonList rows={4} media="icon" lines={2} />
+        </LoadingRegion>
+      ) : (
+      <div className="space-y-3 animate-fade-in">
         {engines.map(engine => (
           <div key={engine.id} className="card">
             <div
@@ -251,19 +284,19 @@ export function ClippingEnginesPage() {
                 {/* Usage & Cost Stats */}
                 <div className="grid grid-cols-4 gap-2 text-center">
                   <div className="p-2 rounded-lg bg-bg-elevated">
-                    <p className="text-text-muted text-[10px] uppercase">Jobs</p>
+                    <p className="text-text-muted text-[11px] uppercase">Jobs</p>
                     <p className="text-text-primary font-bold text-sm">{engine.jobsCompleted}</p>
                   </div>
                   <div className="p-2 rounded-lg bg-bg-elevated">
-                    <p className="text-text-muted text-[10px] uppercase">Failures</p>
+                    <p className="text-text-muted text-[11px] uppercase">Failures</p>
                     <p className="text-status-error font-bold text-sm">{engine.failuresCount}</p>
                   </div>
                   <div className="p-2 rounded-lg bg-bg-elevated">
-                    <p className="text-text-muted text-[10px] uppercase">Quota</p>
+                    <p className="text-text-muted text-[11px] uppercase">Quota</p>
                     <p className="text-text-primary font-bold text-sm">{engine.quotaUsed}/{engine.quotaLimit || '—'}</p>
                   </div>
                   <div className="p-2 rounded-lg bg-bg-elevated">
-                    <p className="text-text-muted text-[10px] uppercase">Est. Cost</p>
+                    <p className="text-text-muted text-[11px] uppercase">Est. Cost</p>
                     <p className="text-text-primary font-bold text-sm">${engine.estimatedCostUsd.toFixed(2)}</p>
                   </div>
                 </div>
@@ -318,6 +351,7 @@ export function ClippingEnginesPage() {
           </div>
         ))}
       </div>
+      )}
     </div>
   );
 }

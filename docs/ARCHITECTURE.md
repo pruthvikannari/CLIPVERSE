@@ -75,14 +75,31 @@ flowchart TD
 - **Sign-in methods**: Supabase Auth with Google and GitHub OAuth, anonymous ("guest") sessions, and email + password. Google refuses OAuth inside an embedded WebView, so the Android shell opens the system browser (`@capacitor/browser`) and returns through the `clipverse://auth-callback` deep link; the web build uses the normal full-page PKCE redirect.
 - **Profile creation**: the `handle_new_user()` trigger creates the `profiles` row, derives a display name/avatar from OAuth metadata, and assigns `creator` — or the one-shot bootstrap `admin`. A client-supplied role is ignored.
 - **Per-account credentials**: after sign-in the app upserts the Supabase project URL + anon key into `user_connections` (primary key `user_id`, owner-only RLS) and mirrors it in device storage. The anon key is publishable; the service key never reaches the client.
-- **Session handling**: `AuthContext` refreshes the profile whenever the app returns to the foreground so a revoked account loses access without waiting for a token refresh. Settings → Account exposes the provider, workspace, sign-out and switch-account flows; a guest is warned that signing out is irreversible.
+- **Session handling**: `AuthContext` refreshes the profile whenever the app returns to the foreground so a revoked account loses access without waiting for a token refresh. Settings → Account exposes the provider, sign-out and switch-account flows; a guest can bind Google or GitHub via `linkIdentity` to keep the same user id and workspace, and is warned that signing out before binding is irreversible. Workspace identifiers and anon keys are not shown in the Account panel.
 - **Deep-link surface**: `clipverse://auth-callback` is the single custom scheme, added to the generated `AndroidManifest.xml` in CI and listed in the Supabase redirect allow-list.
 
 ### 2.6 In-App Update Checker
 - **Build identity**: Vite injects `__APP_VERSION__`, the short `__BUILD_COMMIT__`, `__BUILD_NUMBER__` (CI run number) and `__BUILD_TIME__` at compile time.
-- **Published build**: the Android workflow rewrites the `debug-latest` GitHub release on every push, bumps `versionCode` from the run number (so Android installs it as an update), and writes `Commit: <sha>` into the release body.
-- **Check**: `fetchLatestRelease()` reads the public GitHub API (no token, no secrets), compares commit prefixes first and asset timestamps as a fallback, and reports `available` / `current` / `error`. Checks run shortly after launch, every 6 hours, on foreground, and on demand from Settings.
+- **Published build**: the Android workflow rewrites the `debug-latest` GitHub release on every main push, reads the root `package.json` version, publishes `CLIPVERSE-debug-v<version>.apk`, bumps `versionCode` from the run number (so Android installs it as an update), and writes `Commit: <sha>` into the release body. Signed tags publish `CLIPVERSE-release-v<version>.apk`.
+- **Check**: `fetchLatestRelease()` reads the public GitHub API (no token, no secrets), finds assets matching `CLIPVERSE-debug-v*.apk`, extracts the version from each filename, and selects the newest valid semver. Falls back to legacy `clipverse-debug.apk` if no versioned assets exist. Compares installed version + commit against the release and reports `available` / `current` / `error`. Checks run shortly after launch, every 6 hours, on foreground, and on demand from Settings.
 - **Surfacing**: a dismissible `UpdateBanner` sits at the top of the shell and a Settings → **App updates** card shows the installed version/commit, the auto-check toggle, last-check time and the APK download link.
+
+### 2.7 Auth Email Rate Limit
+- **Guard**: Edge Function `supabase/functions/auth-email-guard/index.ts` enforces 10 authentication emails per recipient per rolling 24-hour period for `password_reset`, `email_confirmation`, and `email_confirmation_resend`.
+- **Database**: migration `0006_auth_email_rate_limits.sql` creates `public.auth_email_rate_limits` (recipient_hash SHA-256, email_type, rolling 24h window, request_count), enables RLS with deny-all for normal users, and adds an atomic increment/check function restricted to `service_role`.
+- **Client**: forgot password and resend confirmation call the guard before Supabase's built-in email functions. On HTTP 429, the client shows "You have reached the daily authentication email limit. Try again tomorrow." Fails open if the Edge Function is unreachable.
+- **Limitation**: Supabase's built-in confirmation email is sent internally, so this guard protects CLIPVERSE-initiated requests only. A provider-wide limit requires custom SMTP/Resend (not implemented unless requested).
+
+### 2.8 Global Error Boundary
+- **ErrorBoundary component**: catches rendering errors anywhere in the app tree, shows a friendly CLIPVERSE screen with "Try again" / "Return to sign in", app version and build commit, and safe diagnostics only (no secrets or tokens).
+- **Safe async startup**: `fetchProfile`, `saveConnectionForAccount`, `NotificationProvider.fetchNotifications`, and `initCapacitorPlugins` all catch errors individually. A missing optional table or failed settings query never crashes the application.
+- **No data destruction**: never calls `localStorage.clear()` or deletes the user's Supabase configuration automatically.
+
+### 2.7 CLIPVERSE Native Gameplay & Performance Scoring
+- **Content modes**: processing jobs support `general` and `gaming`; gaming prompts prioritize decisive gameplay moments and accept public platform URLs through `yt-dlp` or validated direct video URLs. DRM/private content is not bypassed.
+- **Rendering**: the existing worker contract remains the source of truth for transcription, highlight detection, FFmpeg rendering, captions, thumbnails, hashing and storage.
+- **Performance score**: migration `0005_gameplay_and_performance_scoring.sql` recalculates a bounded 0–100 score from views (40%), engagement quality (35%) and watch-time retention (25%) whenever analytics snapshots change.
+- **Analytics sync**: after publishing, the worker records a baseline snapshot and periodically fetches available metrics from connected platform APIs. Provider failures do not interrupt publishing.
 
 ---
 

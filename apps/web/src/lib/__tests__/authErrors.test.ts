@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeAuthError, providerLabel } from '../authErrors';
+import { describeAuthError, providerLabel, readAuthRedirectError } from '../authErrors';
 
 describe('describeAuthError', () => {
   it('explains a provider that is not enabled', () => {
@@ -21,6 +21,15 @@ describe('describeAuthError', () => {
     expect(message).toContain('URL Configuration');
   });
 
+  it('explains guest account linking problems', () => {
+    const disabled = describeAuthError('Manual linking is disabled', 'google');
+    expect(disabled).toContain('Account linking is disabled');
+    expect(disabled).toContain('Manual Linking');
+
+    const taken = describeAuthError('Identity already exists', 'github');
+    expect(taken).toContain('already linked to another CLIPVERSE account');
+  });
+
   it('maps common email errors', () => {
     expect(describeAuthError('Email not confirmed', 'email')).toContain('Confirm your email');
     expect(describeAuthError('Invalid login credentials', 'email')).toContain('incorrect');
@@ -31,6 +40,22 @@ describe('describeAuthError', () => {
   it('passes unknown messages through and never returns empty text', () => {
     expect(describeAuthError('Something odd happened')).toBe('Something odd happened');
     expect(describeAuthError(undefined)).toMatch(/try again/i);
+  });
+
+  it('reads OAuth callback errors from the query string or hash', () => {
+    const query = readAuthRedirectError(
+      '?error=identity_already_exists&error_description=Identity+already+exists',
+      ''
+    );
+    expect(query).toContain('already linked to another CLIPVERSE account');
+
+    const hash = readAuthRedirectError(
+      '',
+      '#error=manual_linking_disabled&error_description=Manual+linking+is+disabled'
+    );
+    expect(hash).toContain('Account linking is disabled');
+
+    expect(readAuthRedirectError('?code=abc', '')).toBeNull();
   });
 });
 

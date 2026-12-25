@@ -1,6 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { Film, Send, Download, Star, Clock, X, AlertCircle } from 'lucide-react';
-import { PageHeader, Badge, EmptyState, LoadingSpinner } from '../components/ui';
+import React, { useEffect, useRef, useState } from 'react';
+import { Film, Send, Download, Star, Clock, X, AlertCircle, BarChart2 } from 'lucide-react';
+import {
+  PageHeader, Badge, EmptyState, LoadingRegion, SkeletonList,
+} from '../components/ui';
+import { db } from '../lib/db';
 import { supabase, Database } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -8,10 +11,12 @@ type Clip = Database['public']['Tables']['clips']['Row'];
 type SocialAccount = Database['public']['Tables']['social_accounts']['Row'];
 
 export function ClipsLibraryPage() {
-  const { user } = useAuth();
+  const { user, dataUserId } = useAuth();
   const [clips, setClips] = useState<Clip[]>([]);
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // Refreshes after publishing must not flash the skeleton.
+  const hasLoadedRef = useRef(false);
   const [filter, setFilter] = useState('all');
   const [publishingClip, setPublishingClip] = useState<Clip | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState('');
@@ -24,15 +29,16 @@ export function ClipsLibraryPage() {
   }, []);
 
   async function fetchData() {
-    setIsLoading(true);
+    if (!hasLoadedRef.current) setIsLoading(true);
     const [clipsRes, accountsRes] = await Promise.all([
-      supabase.from('clips').select('*').order('created_at', { ascending: false }).limit(50),
+      db().from('clips').select('*').order('created_at', { ascending: false }).limit(50),
       supabase.from('social_accounts').select('*').eq('is_active', true),
     ]);
     setClips((clipsRes.data || []) as Clip[]);
     const activeAccounts = (accountsRes.data || []) as SocialAccount[];
     setAccounts(activeAccounts);
     if (activeAccounts.length > 0) setSelectedAccountId(activeAccounts[0].id);
+    hasLoadedRef.current = true;
     setIsLoading(false);
   }
 
@@ -56,7 +62,7 @@ export function ClipsLibraryPage() {
 
     const { error } = await supabase.from('publishing_jobs').insert({
       clip_id: publishingClip.id,
-      owner_id: user.id,
+      owner_id: dataUserId ?? user.id,
       platform: account.platform as Database['public']['Tables']['publishing_jobs']['Row']['platform'],
       social_account_id: account.id,
       status: 'scheduled',
@@ -71,7 +77,7 @@ export function ClipsLibraryPage() {
       return;
     }
 
-    await supabase.from('clips').update({ status: 'publishing' }).eq('id', publishingClip.id);
+    await db().from('clips').update({ status: 'publishing' }).eq('id', publishingClip.id);
     setPublishingClip(null);
     setIsSubmitting(false);
     fetchData();
@@ -109,7 +115,9 @@ export function ClipsLibraryPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex justify-center py-16"><LoadingSpinner size="lg" /></div>
+        <LoadingRegion label="Loading clips">
+          <SkeletonList rows={4} media="thumb" lines={2} actions />
+        </LoadingRegion>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<Film size={24} className="text-text-muted" />}
@@ -117,7 +125,7 @@ export function ClipsLibraryPage() {
           description="Clips will appear here once a processing job completes."
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3 animate-fade-in">
           {filtered.map(clip => (
             <div key={clip.id} className="card p-4">
               <div className="flex items-start gap-3">
@@ -139,6 +147,11 @@ export function ClipsLibraryPage() {
                     <span className="text-text-secondary">{clip.aspect_ratio}</span>
                     <span className="text-text-secondary">{clip.resolution}</span>
                     <span className="flex items-center gap-1 text-status-warning"><Star size={11} />{clip.hook_score.toFixed(1)}</span>
+                    {clip.status === 'published' && (
+                      <span className="flex items-center gap-1 text-brand-accent" title="Post-publish performance score">
+                        <BarChart2 size={11} />{Number(clip.performance_score || 0).toFixed(1)} performance
+                      </span>
+                    )}
                     {clip.has_captions && <Badge variant="info">Captions</Badge>}
                   </div>
                   <div className="flex items-center gap-2 mt-3">

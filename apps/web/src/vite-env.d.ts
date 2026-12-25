@@ -3,6 +3,8 @@
 interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL?: string;
   readonly VITE_SUPABASE_ANON_KEY?: string;
+  /** "true" only when the Android build ships a google-services.json. */
+  readonly VITE_PUSH_ENABLED?: string;
 }
 
 interface ImportMeta {

@@ -56,7 +56,14 @@ You now have a **project ref**, visible in the URL:
 
 ---
 
-## 3. Run the four migrations — in this order
+## 3. Run the five migrations — in this order
+
+> **Fastest path (recommended):** paste the single
+> [`supabase/templates/user_workspace_template.sql`](../supabase/templates/user_workspace_template.sql)
+> into the SQL Editor and press **Run** once — it already contains migrations `0001`–`0006`
+> (tables, triggers, RLS, seed rows). The per-file list below is for auditing or partial
+> upgrades. Migration `0007_central_control_plane.sql` is **central-only** (encrypted
+> credential vault) — never apply it to a user's own database.
 
 Supabase dashboard → **SQL Editor** → **New query**. Paste the whole file, press
 **Run**, wait for *"Success. No rows returned"*, then repeat for the next one.
@@ -67,11 +74,12 @@ Supabase dashboard → **SQL Editor** → **New query**. Paste the whole file, p
 | 2 | `supabase/migrations/0002_public_access_and_admin_controls.sql` | public-signup safety, revocation, per-user usage |
 | 3 | `supabase/migrations/0003_free_plan_guardrails.sql` | storage quotas, retention, admin storage report |
 | 4 | `supabase/migrations/0004_account_connections.sql` | per-account workspace connection, OAuth/guest profile names |
+| 5 | `supabase/migrations/0005_gameplay_and_performance_scoring.sql` | gaming job mode, public-URL pipeline fields, analytics-triggered performance scores |
 
 **Do not enable signups before 0002 has run.** 0001 alone trusts the role value
 the client sends at signup; 0002 removes that path. Running them out of order
 briefly reopens a privilege-escalation hole, and 0003 will fail because it
-extends a function created by 0002. 0004 is additive and safe to re-run.
+extends a function created by 0002. 0004 and 0005 are additive and safe to re-run.
 
 If you prefer the CLI:
 
@@ -122,9 +130,11 @@ shows a short explanation instead of a broken button.
 ### Guest (anonymous)
 
 Supabase → **Authentication → Sign In / Providers** → enable **Anonymous
-sign-ins**. No email is involved; a guest is a real account scoped by RLS. A
-guest session cannot be recovered after sign-out, so the app warns before it
-lets one go.
+sign-ins**, and under **Authentication → Providers → Manual Linking** enable
+identity linking. No email is involved; a guest is a real account scoped by
+RLS. In **Settings → Account** a guest can bind Google or GitHub to keep the
+same workspace on other devices. Until then a guest session cannot be recovered
+after sign-out, so the app warns before it lets one go.
 
 ### Redirect URLs (required)
 
@@ -163,7 +173,7 @@ Newer projects label these **publishable** (`sb_publishable_…`) and **secret**
 (`sb_secret_…`); older ones say **anon** and **service_role**. Either pair works
 with the client used here.
 
-Not sure where they are? Watch the [23-second walkthrough](https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App/releases/download/demo-latest/clipverse-setup-assistant.mp4)
+Not sure where they are? Watch the [23-second walkthrough](https://github.com/pruthvikannari/CLIPVERSE/releases/download/demo-latest/clipverse-setup-assistant.mp4)
 or ask the in-app Setup Assistant: *"where do i find my supabase anon key"*.
 
 ---
@@ -247,6 +257,41 @@ and a `From` address on a domain you own. Keep **Confirm email** on.
 Either way, also turn on **Allow new users to sign up** in
 **Authentication → Providers → Email**. Until you do, the app's *Create account*
 tab will return a "signups disabled" error even though the code supports it.
+
+---
+
+## 8a. Authentication email rate limit (10 per recipient per 24 hours)
+
+CLIPVERSE enforces a rate limit of **10 authentication emails per recipient per
+rolling 24-hour period**. This covers:
+
+- `password_reset` — forgot password flow
+- `email_confirmation` — signup confirmation
+- `email_confirmation_resend` — resend confirmation email
+
+### How it works
+
+1. The app calls the `auth-email-guard` Edge Function before Supabase sends any email.
+2. The function normalizes the email (lowercase + trim), hashes it with SHA-256
+   (the raw email is **never stored or logged**), and atomically increments a
+   counter in `public.auth_email_rate_limits` for a rolling 24-hour window.
+3. If the counter exceeds 10, the function returns HTTP 429 with:
+   `"You have reached the daily authentication email limit. Try again tomorrow."`
+4. The client shows a generic message and never reveals whether the email exists.
+
+### Migration
+
+Run `supabase/migrations/0006_auth_email_rate_limits.sql` in the SQL Editor.
+It creates the table, enables RLS (deny-all for normal users), and adds an
+atomic increment/check function restricted to `service_role`.
+
+### Important limitation
+
+Supabase’s built-in confirmation email is sent internally. This guard protects
+CLIPVERSE-initiated requests only — a person could still call the Supabase Auth
+API directly. A strict provider-wide limit would require replacing Supabase’s
+built-in email delivery with custom SMTP/Resend, which is not implemented
+unless explicitly requested.
 
 ---
 

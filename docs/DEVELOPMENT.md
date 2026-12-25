@@ -20,7 +20,7 @@ Before setting up the project, ensure you have installed:
 
 ### Step 1: Clone Repository
 ```bash
-git clone https://github.com/pruthviiautomations/CLIPVERSE---A-Clipping-Automation-App.git
+git clone https://github.com/pruthvikannari/CLIPVERSE.git
 cd CLIPVERSE---A-Clipping-Automation-App
 ```
 

@@ -9,6 +9,30 @@ and be applied by `.github/workflows/android-debug.yml` / `android-release.yml`.
 | Path in this folder                                | Applied to                                    |
 | -------------------------------------------------- | --------------------------------------------- |
 | `res/values/styles.xml`                            | `android/app/src/main/res/values/styles.xml`  |
+| `res/values/ic_launcher_background.xml`            | launcher background colour                    |
+| `res/drawable/ic_launcher_background.xml`          | adaptive-icon gradient background             |
+| `res/drawable/splash.png`, `res/drawable-port-*`, `res/drawable-land-*` | splash screens |
+| `res/mipmap-anydpi-v26/ic_launcher*.xml`           | adaptive icon definition                      |
+| `res/mipmap-*/ic_launcher*.png`                    | launcher icons + adaptive foreground          |
+
+The workflow copies the whole tree with `cp -R native/android/res/. android/app/src/main/res/`.
+
+## App icon
+
+The mark is the green squircle with the glowing white play shape. `native/icon-source.png` is
+the design source (1254x1254, transparent background); `scripts/generate-icons.mjs` decodes it,
+extracts the white glyph for the adaptive foreground, and area-average resamples it into every
+launcher icon, round icon, splash screen and web icon using only `node:zlib` — no Sharp,
+ImageMagick or Pillow is needed on the phone or in CI. `apps/web/public/icon.svg` is a crisp
+vector twin used for the favicon.
+
+```bash
+cd apps/web && node scripts/generate-icons.mjs
+```
+
+It rewrites `native/android/res/**` and the web icons in `public/` (`icon-192.png`,
+`icon-512.png`, `apple-touch-icon.png`). Change the numbers in the script and in `icon.svg`
+together.
 
 Manifest permissions are patched idempotently by the workflow step
 `Configure Android dark theme & permissions`.

@@ -148,7 +148,7 @@
      --------------------------------------------------------------------- */
   .btn-primary {
     @apply bg-brand-accent hover:bg-brand-accent-soft active:bg-brand-accent-strong
-           text-[#0A0B05] font-semibold py-3.5 px-6 rounded-pill
+           text-ink font-semibold py-3.5 px-6 rounded-[1.5rem] min-h-[42px] min-w-[72px]
            transition-all duration-200 select-none
            flex items-center justify-center gap-2
            shadow-brand active:scale-[0.985];
@@ -156,30 +156,34 @@
 
   .btn-secondary {
     @apply bg-transparent hover:bg-bg-hover active:bg-bg-card
-           text-text-primary font-medium py-3.5 px-6 rounded-pill border border-border-strong
+           text-text-primary font-medium py-3.5 px-6 rounded-[1.5rem] min-h-[42px] min-w-[72px] border border-border-strong
            transition-all duration-200 select-none
            flex items-center justify-center gap-2;
   }
 
   .btn-quiet {
     @apply bg-bg-elevated hover:bg-bg-hover text-text-secondary hover:text-text-primary
-           font-medium py-2.5 px-4 rounded-pill border border-border-default
+           font-medium py-2.5 px-4 rounded-[1.5rem] min-h-[38px] border border-border-default
            transition-all duration-200 select-none
            flex items-center justify-center gap-2;
   }
 
   .btn-danger {
     @apply bg-status-error/10 hover:bg-status-error/20
-           text-status-error font-semibold py-3.5 px-6 rounded-pill border border-status-error/30
+           text-status-error font-semibold py-3.5 px-6 rounded-[1.5rem] min-h-[42px] min-w-[72px] border border-status-error/30
            transition-all duration-200 select-none
            flex items-center justify-center gap-2;
   }
 
   .input-field {
-    @apply bg-bg-secondary border border-border-strong/80 rounded-pill px-5 py-3.5
+    @apply bg-bg-secondary border border-border-strong/80 rounded-[1.25rem] min-h-[44px] px-4 py-3
            text-text-primary placeholder-text-muted
            focus:outline-none focus:ring-2 focus:ring-brand-accent/45 focus:border-brand-accent
            transition-all duration-200 w-full;
+  }
+
+  textarea.input-field {
+    @apply rounded-2xl min-h-[5.5rem] max-h-[14rem] py-3 leading-relaxed;
   }
 
   /* Segmented chips, e.g. New / Queued / Processed / Skipped. */
@@ -239,4 +243,38 @@
   .hairline {
     @apply border-b border-border-subtle;
   }
+
+  /* ---------------------------------------------------------------------
+     Loading skeletons
+     Layout-shaped placeholders that fade in and out with a soft lime sweep
+     instead of a spinner. `prefers-reduced-motion` freezes them globally.
+     --------------------------------------------------------------------- */
+  .skeleton {
+    @apply relative overflow-hidden bg-bg-elevated;
+    animation: skeleton-fade 2s ease-in-out infinite;
+  }
+
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      rgba(198, 246, 60, 0.10) 50%,
+      transparent 80%
+    );
+    transform: translateX(-100%);
+    animation: skeleton-sweep 2s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-fade {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+@keyframes skeleton-sweep {
+  0% { transform: translateX(-100%); }
+  60%, 100% { transform: translateX(100%); }
 }

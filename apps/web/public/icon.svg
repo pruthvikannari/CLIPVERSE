@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none" role="img" aria-label="CLIPVERSE">
+  <title>CLIPVERSE</title>
+  <!--
+    Crisp vector twin of native/icon-source.png (the green squircle with the
+    glowing white play mark). The launcher icons, splash screens and web PNGs
+    are rasterised from that PNG by apps/web/scripts/generate-icons.mjs; this SVG
+    is only the favicon-sized fallback, so keep the colours roughly in sync.
+  -->
+  <defs>
+    <linearGradient id="cvBg" x1="190" y1="180" x2="860" y2="880" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6FE61B" />
+      <stop offset="0.45" stop-color="#2FA80F" />
+      <stop offset="1" stop-color="#044D04" />
+    </linearGradient>
+    <radialGradient id="cvHalo" cx="0.4" cy="0.5" r="0.46">
+      <stop offset="0" stop-color="#C8FF4D" stop-opacity="0.85" />
+      <stop offset="0.55" stop-color="#8CF21F" stop-opacity="0.35" />
+      <stop offset="1" stop-color="#8CF21F" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="236" fill="url(#cvBg)" />
+  <rect width="1024" height="1024" rx="236" fill="url(#cvHalo)" />
+  <path
+    d="M195 241 L799 502 L195 783 Z"
+    fill="#FFFFFF"
+    stroke="#FFFFFF"
+    stroke-width="190"
+    stroke-linejoin="round"
+  />
+</svg>

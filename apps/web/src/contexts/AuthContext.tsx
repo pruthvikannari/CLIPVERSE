@@ -1,14 +1,26 @@
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase, getSupabaseConfig, Database } from '../lib/supabase';
-import { describeAuthError } from '../lib/authErrors';
+import { describeAuthError, readAuthRedirectError } from '../lib/authErrors';
+import { profileUpgradePatch } from '../lib/profileSync';
 import {
   installNativeAuthListener,
   isNativeShell,
+  NATIVE_AUTH_URL,
+  startIdentityLink,
   startOAuth,
   type SocialProvider,
 } from '../lib/oauth';
 import { saveConnectionForAccount, type ConnectionSaveResult } from '../lib/accountConnection';
+import {
+  getWorkspaceUrl,
+  getWorkspaceUserId,
+  isWorkspaceActive,
+  isWorkspaceDataPlaneEnabled,
+  linkWorkspace,
+  restoreWorkspaceSession,
+  workspaceAuthEmail,
+} from '../lib/workspace';
 
 type Profile = Database['public']['Tables']['profiles']['Row'];
 
@@ -28,6 +40,20 @@ interface AuthContextType {
   authError: string | null;
   /** Where the workspace connection was persisted for this account. */
   connectionSync: ConnectionSaveResult | 'saving' | 'idle';
+  /** True when data queries run against the user's own database. */
+  workspaceConnected: boolean;
+  /** URL of the active workspace project, when connected. */
+  workspaceUrl: string | null;
+  workspaceStatus: 'idle' | 'restoring' | 'connected';
+  /** True when data queries are routed to the user's own project (beta). */
+  workspaceDataPlane: boolean;
+  /**
+   * Owner id to write into workspace rows: the workspace `auth.users.id` when
+   * the data plane is active, otherwise the central user id.
+   */
+  dataUserId: string | null;
+  /** Re-read the local workspace client state (after linking or toggling). */
+  refreshWorkspace: () => void;
   clearAuthError: () => void;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (
@@ -36,6 +62,8 @@ interface AuthContextType {
     displayName?: string
   ) => Promise<{ error: string | null; needsEmailConfirmation: boolean }>;
   signInWithProvider: (provider: SocialProvider) => Promise<{ error: string | null }>;
+  /** Link Google or GitHub to the signed-in guest account, keeping its data. */
+  linkWithProvider: (provider: SocialProvider) => Promise<{ error: string | null }>;
   continueAsGuest: () => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -46,7 +74,55 @@ const AuthContext = createContext<AuthContextType | null>(null);
 function isAnonymousUser(user: User | null): boolean {
   if (!user) return false;
   const candidate = user as User & { is_anonymous?: boolean };
-  return candidate.is_anonymous === true || user.app_metadata?.provider === 'anonymous';
+  if (typeof candidate.is_anonymous === 'boolean') return candidate.is_anonymous;
+  return user.app_metadata?.provider === 'anonymous';
+}
+
+/**
+ * After a guest links Google/GitHub, `app_metadata.provider` can still read
+ * "anonymous" while `is_anonymous` is false. Prefer the linked identity so the
+ * Account panel shows the real sign-in method.
+ */
+function displayProvider(user: User | null, guest: boolean): string | null {
+  const raw = (user?.app_metadata?.provider as string | undefined) ?? null;
+  if (!user) return null;
+  if (!guest && (!raw || raw === 'anonymous')) {
+    const linked = user.identities?.find(identity => identity.provider !== 'anonymous');
+    if (linked) return linked.provider;
+  }
+  return raw;
+}
+
+function clearAuthRedirectErrorParams() {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    let changed = false;
+    for (const key of ['error', 'error_description', 'error_code']) {
+      if (url.searchParams.has(key)) {
+        url.searchParams.delete(key);
+        changed = true;
+      }
+    }
+    if (url.hash.length > 1) {
+      const hashParams = new URLSearchParams(url.hash.slice(1));
+      let hashChanged = false;
+      for (const key of ['error', 'error_description', 'error_code']) {
+        if (hashParams.has(key)) {
+          hashParams.delete(key);
+          hashChanged = true;
+        }
+      }
+      if (hashChanged) {
+        const next = hashParams.toString();
+        url.hash = next ? `#${next}` : '';
+        changed = true;
+      }
+    }
+    if (changed) window.history.replaceState(window.history.state, '', url.toString());
+  } catch {
+    /* URL cleanup is best-effort */
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -56,20 +132,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [connectionSync, setConnectionSync] = useState<ConnectionSaveResult | 'saving' | 'idle'>('idle');
+  const [workspaceConnected, setWorkspaceConnected] = useState(false);
+  const [workspaceUrl, setWorkspaceUrl] = useState<string | null>(null);
+  const [workspaceStatus, setWorkspaceStatus] = useState<'idle' | 'restoring' | 'connected'>('idle');
+  const [workspaceDataPlane, setWorkspaceDataPlane] = useState(false);
 
   const { isConfigured } = getSupabaseConfig();
 
-  async function fetchProfile(userId: string) {
-    const { data } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', userId)
-      .single();
-    if (data) setProfile(data as Profile);
+  async function fetchProfile(authUser: User) {
+    try {
+      const { data } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', authUser.id)
+        .single();
+      if (!data) return;
+      const row = data as Profile;
+      const patch = profileUpgradePatch(row, authUser);
+      if (!patch) {
+        setProfile(row);
+        return;
+      }
+      const { data: updated } = await supabase
+        .from('profiles')
+        .update(patch)
+        .eq('id', authUser.id)
+        .select('*')
+        .single();
+      setProfile((updated as Profile | null) ?? { ...row, ...patch });
+    } catch {
+      // Missing optional table or failed settings query must not crash the app.
+    }
   }
 
   async function refreshProfile() {
-    if (user) await fetchProfile(user.id);
+    if (user) await fetchProfile(user);
   }
 
   useEffect(() => {
@@ -78,10 +175,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    const callbackError = readAuthRedirectError(window.location.search, window.location.hash);
+    if (callbackError) {
+      setAuthError(callbackError);
+      clearAuthRedirectErrorParams();
+    }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
-      if (session?.user) fetchProfile(session.user.id);
+      if (session?.user) fetchProfile(session.user);
       setIsLoading(false);
     }).catch(() => {
       setIsLoading(false);
@@ -91,7 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        fetchProfile(session.user.id);
+        fetchProfile(session.user);
       } else {
         setProfile(null);
       }
@@ -131,7 +234,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     function handleVisibility() {
       if (document.visibilityState === 'visible') {
-        fetchProfile(user!.id);
+        fetchProfile(user!);
       }
     }
 
@@ -150,7 +253,77 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setConnectionSync('saving');
     saveConnectionForAccount(user.id).then(result => {
       if (active) setConnectionSync(result);
+    }).catch(() => {
+      // Connection sync failure must not crash the app.
     });
+    return () => {
+      active = false;
+    };
+  }, [isConfigured, user?.id]);
+
+  function refreshWorkspace() {
+    const active = isWorkspaceActive();
+    const dataPlane = active && isWorkspaceDataPlaneEnabled();
+    setWorkspaceConnected(active);
+    setWorkspaceUrl(active ? getWorkspaceUrl() : null);
+    setWorkspaceStatus(active ? 'connected' : 'idle');
+    setWorkspaceDataPlane(dataPlane);
+  }
+
+  // Restore the user's own database after the central login. Nothing is
+  // mandatory here: when no workspace is linked the app keeps using the
+  // project compiled into the APK.
+  useEffect(() => {
+    if (!isConfigured || !user) {
+      setWorkspaceConnected(false);
+      setWorkspaceUrl(null);
+      setWorkspaceStatus('idle');
+      setWorkspaceDataPlane(false);
+      return;
+    }
+
+    let active = true;
+    const expectedEmail = workspaceAuthEmail(user.id, user.email);
+    // A guest who linked a workspace before binding Google/GitHub keeps that
+    // workspace account under the user-id-derived address even after OAuth adds
+    // an email to the central account.
+    const guestEmail = workspaceAuthEmail(user.id, null);
+    const workspaceEmails =
+      guestEmail === expectedEmail ? [expectedEmail] : [expectedEmail, guestEmail];
+    setWorkspaceStatus('restoring');
+
+    (async () => {
+      if (await restoreWorkspaceSession(workspaceEmails)) {
+        if (active) refreshWorkspace();
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase.functions.invoke('store-user-db', {
+          body: { action: 'get', includeSecrets: true },
+        });
+        const workspace = data?.workspace;
+        if (error || !data?.configured || !workspace?.linked || !workspace?.password) {
+          if (active) setWorkspaceStatus('idle');
+          return;
+        }
+
+        const result = await linkWorkspace({
+          url: data.targetSupabaseUrl,
+          anonKey: data.anonKey,
+          email: workspace.email || expectedEmail,
+          password: workspace.password,
+        });
+
+        if (active) {
+          if (result.ok) refreshWorkspace();
+          else setWorkspaceStatus('idle');
+        }
+      } catch {
+        if (active) setWorkspaceStatus('idle');
+      }
+    })();
+
     return () => {
       active = false;
     };
@@ -162,11 +335,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signUp(email: string, password: string, displayName?: string) {
+    const redirectTo = isNativeShell() ? NATIVE_AUTH_URL : window.location.origin;
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
         data: displayName ? { display_name: displayName } : undefined,
+        emailRedirectTo: redirectTo,
       },
     });
 
@@ -178,6 +353,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signInWithProvider(provider: SocialProvider) {
     const { error } = await startOAuth(provider);
+    return { error: error ? describeAuthError(error, provider) : null };
+  }
+
+  async function linkWithProvider(provider: SocialProvider) {
+    const { error } = await startIdentityLink(provider);
     return { error: error ? describeAuthError(error, provider) : null };
   }
 
@@ -194,16 +374,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   }
 
+  const dataUserId = workspaceDataPlane && user
+    ? getWorkspaceUserId() ?? user.id
+    : user?.id ?? null;
   const isRevoked = Boolean(profile && profile.is_active === false);
-  const authProvider = (user?.app_metadata?.provider as string | undefined) ?? null;
   const isGuest = isAnonymousUser(user);
+  const authProvider = displayProvider(user, isGuest);
 
   return (
     <AuthContext.Provider value={{
       session, user, profile, isLoading, isConfigured, isRevoked,
       authProvider, isGuest, authError, connectionSync,
+      workspaceConnected, workspaceUrl, workspaceStatus, workspaceDataPlane,
+      dataUserId, refreshWorkspace,
       clearAuthError: () => setAuthError(null),
-      signIn, signUp, signInWithProvider, continueAsGuest, signOut, refreshProfile
+      signIn, signUp, signInWithProvider, linkWithProvider, continueAsGuest, signOut, refreshProfile
     }}>
       {children}
     </AuthContext.Provider>
