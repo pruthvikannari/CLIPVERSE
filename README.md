@@ -76,13 +76,24 @@ about the app or repository, contact:
 
 ---
 
+## ⚖️ Legal & Privacy
+
+- **Public documents**: `/privacy` (Privacy Policy) and `/terms` (Terms & Conditions) are reachable without signing in and are written specifically for CLIPVERSE's actual data flows (Supabase, Vercel, OpenAI Whisper/GPT-4o-mini, optional AI providers, social platforms, FCM, GitHub, Google Fonts) and India's DPDP Act 2023 / IT Act 2000 / Consumer Protection Act 2019 context. They are not a claim of full legal compliance.
+- **Consent**: email sign-up requires an unchecked checkbox accepting both documents with clickable links; Google/GitHub/guest sessions and existing users after a version update cannot enter the app until they accept the current versions. Acceptance records are append-only with user ID, document type/version, method and UTC timestamp.
+- **Rights & controls**: **Settings → Legal & Privacy** shows accepted versions/history, working privacy preference toggles (push notifications, automatic update checks), **Request My Data** (JSON export excluding secrets), **Delete My Account** (typed confirmation; removes central auth/data and user storage, with retained-copy disclosure), privacy support contact and pre-filled privacy concern report.
+- **Operator placeholders**: configure `VITE_LEGAL_ENTITY_NAME`, `VITE_LEGAL_ENTITY_ADDRESS`, `VITE_LEGAL_CONTACT_EMAIL`, `VITE_LEGAL_GRIEVANCE_OFFICER`/`EMAIL`, `VITE_LEGAL_JURISDICTION` and `VITE_PUBLIC_APP_URL` (see `.env.example`) before a commercial launch. No company, address or officer is invented.
+
+Implementation, migration, security audit and verification details: [docs/LEGAL_COMPLIANCE.md](docs/LEGAL_COMPLIANCE.md).
+
+---
+
 ## 🔑 Connect Supabase — login setup & API key
 
 The app uses **Supabase Auth** as its account backend. Until a project is
 connected, the app opens on **Setup**; after that you get the normal
 **Sign in / Create account** screen.
 
-1. **Create a free project** at [supabase.com](https://supabase.com/dashboard/new/_). For your own workspace, copy the [CLIPVERSE template](https://github.com/pruthvikannari/CLIPVERSE/blob/develop/supabase/templates/user_workspace_template.sql) into the SQL Editor and press **Run** — that one file replaces migrations `0001` → `0006`. To run CLIPVERSE's own central project instead, apply `0001` → `0007` from `supabase/migrations/` ([full guide](docs/CENTRAL_AUTH_SETUP.md)).
+1. **Create a free project** at [supabase.com](https://supabase.com/dashboard/new/_). For your own workspace, copy the [CLIPVERSE template](https://github.com/pruthvikannari/CLIPVERSE/blob/develop/supabase/templates/user_workspace_template.sql) into the SQL Editor and press **Run** — that one file replaces migrations `0001` → `0006`. To run CLIPVERSE's own central project instead, apply `0001` → `0011` from `supabase/migrations/` ([full guide](docs/CENTRAL_AUTH_SETUP.md)).
 2. **Copy two values** — Supabase → **Project Settings → API**:
    - **Project URL** — `https://<ref>.supabase.co`
    - **anon / publishable key** — the long public key. *Never* the `service_role` / secret key.
@@ -101,6 +112,7 @@ connected, the app opens on **Setup**; after that you get the normal
 - **🔐 Safer account display**: workspace identifiers and anon keys are hidden in account settings and guest sessions are labeled Guest.
 - **📱 Unified CLIPVERSE logo**: the Android launcher, web icons and in-app header share the glowing play mark.
 - **🔗 Bind guest accounts**: guests can link Google or GitHub from **Settings → Account** to keep their workspace, clips and settings on other devices without creating a new account.
+- **⚖️ Legal & Privacy center**: app-specific Privacy Policy and Terms & Conditions with public `/privacy` and `/terms` pages, mandatory unchecked signup acceptance with validation, a blocking acceptance/re-acceptance gate for OAuth/guest users, versioned append-only consent records (user, document versions, method, UTC timestamp), and **Settings → Legal & Privacy** for acceptance history, privacy preferences, JSON data export, self-service account deletion, privacy support contact and privacy concern reporting. See [docs/LEGAL_COMPLIANCE.md](docs/LEGAL_COMPLIANCE.md).
 
 - **🤖 AI Video Clipping**: Automatically detects high-retention segments, emotional peaks, and viral hooks from long-form audio/video transcripts.
 - **🎮 Gaming Clipping**: Gaming mode accepts public video URLs from supported platforms or direct video files, prioritizing clutch plays, wins, eliminations, fails, reactions and decisive moments.

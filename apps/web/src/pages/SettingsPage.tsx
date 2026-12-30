@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { PageHeader, Section, Toggle, SkeletonToggleRows } from '../components/ui';
 import { AccountPanel } from '../components/AccountPanel';
 import { AppUpdatesPanel } from '../components/AppUpdatesPanel';
+import { LegalPrivacyPanel } from '../components/legal/LegalPrivacyPanel';
 import { PlatformIcon } from '../components/brand/PlatformIcon';
 import { PLATFORM_META, PUBLISH_PLATFORMS, type PublishPlatform } from '../lib/platforms';
 import {
@@ -284,6 +285,12 @@ export function SettingsPage() {
           })}
         </div>
       </Section>
+
+      {/* Legal & Privacy center */}
+      <LegalPrivacyPanel
+        pushEnabled={settings.push_enabled}
+        onPushChange={v => void updateSetting('push_enabled', v)}
+      />
 
       {/* Help & Problem Reporting */}
       <Section title="Help & Support">

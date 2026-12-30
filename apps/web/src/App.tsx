@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { WifiOff, ShieldOff, LogOut } from 'lucide-react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { WifiOff, ShieldOff, LogOut, Loader2 } from 'lucide-react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { NotificationProvider } from './contexts/NotificationContext';
 import { UpdateProvider } from './contexts/UpdateContext';
@@ -11,8 +11,9 @@ import { AppShell } from './components/layout/AppShell';
 import {
   LoadingRegion, Skeleton, SkeletonStatGrid, SkeletonChart, SkeletonList,
 } from './components/ui';
-import { ReportProblemModal } from './components/ReportProblemModal';
+import { ReportProblemModal, type ReportPrefill } from './components/ReportProblemModal';
 import { ProfileOnboardingModal } from './components/ProfileOnboardingModal';
+import { LegalAcceptanceGate } from './components/legal/LegalAcceptanceGate';
 import { subscribeShakeGesture } from './lib/shakeDetector';
 import { LoginPage } from './pages/LoginPage';
 import { SetupPage } from './pages/SetupPage';
@@ -29,9 +30,12 @@ import { NotificationsPage } from './pages/NotificationsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { UserManagementPage } from './pages/UserManagementPage';
 import { ConnectionsPage } from './pages/ConnectionsPage';
+import { LegalDocumentPage } from './pages/LegalDocumentPage';
 
 function AppRoutes() {
-  const { session, user, isLoading, isConfigured, profile, isRevoked, signOut } = useAuth();
+  const {
+    session, user, isLoading, isConfigured, profile, isRevoked, signOut, legalStatus,
+  } = useAuth();
   const [isOnline, setIsOnline] = useState(true);
 
   useEffect(() => {
@@ -126,6 +130,35 @@ function AppRoutes() {
     );
   }
 
+  // Block the app shell until the signed-in account has accepted the current
+  // Privacy Policy and Terms & Conditions. This covers OAuth/guest first
+  // login, post-confirmation signup and re-acceptance after version updates;
+  // a storage/network failure must never silently let the user through.
+  if (legalStatus === 'loading') {
+    return (
+      <div className="flex flex-col h-full">
+        {offlineBanner}
+        <div className="flex-1 flex flex-col items-center justify-center gap-3 bg-bg-primary p-6">
+          <Loader2 size={24} className="text-brand-accent animate-spin" />
+          <p className="text-text-secondary text-sm">Checking legal acceptance…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (legalStatus === 'required' || legalStatus === 'error') {
+    return (
+      <ErrorBoundary>
+        <div className="flex flex-col h-full">
+          {offlineBanner}
+          <div className="flex-1 min-h-0">
+            <LegalAcceptanceGate />
+          </div>
+        </div>
+      </ErrorBoundary>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <NotificationProvider>
@@ -161,14 +194,23 @@ function AppRoutes() {
   );
 }
 
-export default function App() {
+function AppContent() {
+  const location = useLocation();
   const [reportOpen, setReportOpen] = useState(false);
+  const [reportPrefill, setReportPrefill] = useState<ReportPrefill | null>(null);
 
   useEffect(() => {
-    const unsubShake = subscribeShakeGesture(() => setReportOpen(true), {
+    const unsubShake = subscribeShakeGesture(() => {
+      setReportPrefill(null);
+      setReportOpen(true);
+    }, {
       isModalOpen: () => reportOpen,
     });
-    const openHandler = () => setReportOpen(true);
+    const openHandler = (event: Event) => {
+      const detail = (event as CustomEvent).detail as ReportPrefill;
+      setReportPrefill(detail && typeof detail === 'object' ? detail : null);
+      setReportOpen(true);
+    };
     window.addEventListener('clipverse:open-report-modal', openHandler);
     return () => {
       unsubShake();
@@ -176,19 +218,38 @@ export default function App() {
     };
   }, [reportOpen]);
 
+  // Public legal documents are reachable without authentication so they can
+  // serve as the OAuth branding Privacy Policy / Terms URLs.
+  if (location.pathname === '/privacy') {
+    return <LegalDocumentPage docType="privacy_policy" />;
+  }
+  if (location.pathname === '/terms') {
+    return <LegalDocumentPage docType="terms_conditions" />;
+  }
+
+  return (
+    <AuthProvider>
+      <UpdateProvider>
+        <div className="flex flex-col h-full">
+          <UpdateBanner />
+          <div className="flex-1 min-h-0">
+            <AppRoutes />
+          </div>
+        </div>
+        <ReportProblemModal
+          open={reportOpen}
+          prefill={reportPrefill}
+          onClose={() => setReportOpen(false)}
+        />
+      </UpdateProvider>
+    </AuthProvider>
+  );
+}
+
+export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <UpdateProvider>
-          <div className="flex flex-col h-full">
-            <UpdateBanner />
-            <div className="flex-1 min-h-0">
-              <AppRoutes />
-            </div>
-          </div>
-          <ReportProblemModal open={reportOpen} onClose={() => setReportOpen(false)} />
-        </UpdateProvider>
-      </AuthProvider>
+      <AppContent />
     </BrowserRouter>
   );
 }

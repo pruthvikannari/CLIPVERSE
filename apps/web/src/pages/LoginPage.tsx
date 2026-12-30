@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Eye, EyeOff, AlertCircle, CheckCircle, ArrowRight, Github, UserRound, X, Mail, Lock, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Eye, EyeOff, AlertCircle, CheckCircle, ArrowRight, Github, UserRound, X, Mail, Lock, ArrowLeft, CheckCircle2, FileText } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { Logo } from '../components/brand/Logo';
 import { GoogleMark } from '../components/brand/GoogleMark';
@@ -7,6 +8,11 @@ import { supabase, getSupabaseConfig } from '../lib/supabase';
 import { NATIVE_AUTH_URL } from '../lib/oauth';
 import { evaluatePassword } from '../lib/passwordStrength';
 import { PasswordStrengthMeter } from '../components/PasswordStrengthMeter';
+import { LEGAL_DOCUMENTS } from '../lib/legal/config';
+import {
+  clearPendingLegalAcceptance,
+  setPendingLegalAcceptance,
+} from '../lib/legal/consent';
 
 type Mode = 'signin' | 'signup' | 'forgot-password' | 'reset-password';
 type PendingProvider = 'google' | 'github' | 'guest' | null;
@@ -28,6 +34,8 @@ export function LoginPage() {
   const [resendEmail, setResendEmail] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resending, setResending] = useState(false);
+  const [legalChecked, setLegalChecked] = useState(false);
+  const [legalError, setLegalError] = useState<string | null>(null);
   const {
     signIn,
     signUp,
@@ -53,6 +61,8 @@ export function LoginPage() {
     setMode(next);
     setError(null);
     setNotice(null);
+    setLegalError(null);
+    if (next !== 'signup') setLegalChecked(false);
   }
 
   function clearErrors() {
@@ -260,17 +270,28 @@ export function LoginPage() {
         setError(`Your password still needs ${strength.missingText.join(', ')}.`);
         return;
       }
+      if (!legalChecked) {
+        const message =
+          'Please read and accept both the Terms & Conditions and the Privacy Policy to create your account.';
+        setLegalError(message);
+        return;
+      }
     }
 
     setIsLoading(true);
 
     if (mode === 'signup') {
+      // Remember the explicit checkbox acceptance so AuthContext can record it
+      // once the new account's session exists (immediately or after email
+      // confirmation). Cleared on any sign-up failure.
+      setPendingLegalAcceptance('signup_checkbox', email);
       const { error: signUpError, needsEmailConfirmation } = await signUp(
         email,
         password,
         displayName || undefined
       );
       if (signUpError) {
+        clearPendingLegalAcceptance();
         setError(signUpError);
       } else if (needsEmailConfirmation) {
         setResendEmail(email);
@@ -507,6 +528,64 @@ export function LoginPage() {
             {!isSignIn && <PasswordStrengthMeter password={password} />}
           </div>
 
+          {!isSignIn && (
+            <div
+              className={`rounded-2xl border p-3.5 transition-colors ${
+                legalError
+                  ? 'border-status-error/40 bg-status-error/5'
+                  : 'border-border-default bg-bg-card/60'
+              }`}
+            >
+              <label htmlFor="signup-legal-accept" className="flex items-start gap-3 cursor-pointer">
+                <input
+                  id="signup-legal-accept"
+                  type="checkbox"
+                  checked={legalChecked}
+                  onChange={e => {
+                    setLegalChecked(e.target.checked);
+                    if (e.target.checked) setLegalError(null);
+                  }}
+                  className="mt-0.5 w-4 h-4 rounded accent-[#C6F63C] shrink-0"
+                  aria-invalid={Boolean(legalError)}
+                  aria-describedby={legalError ? 'signup-legal-error' : undefined}
+                />
+                <span className="text-text-secondary text-xs leading-relaxed">
+                  I have read and agree to the{' '}
+                  <Link
+                    to="/terms"
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={e => e.stopPropagation()}
+                    className="text-brand-accent font-semibold hover:underline"
+                  >
+                    Terms &amp; Conditions
+                  </Link>{' '}
+                  (v{LEGAL_DOCUMENTS.terms_conditions.version}) and{' '}
+                  <Link
+                    to="/privacy"
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={e => e.stopPropagation()}
+                    className="text-brand-accent font-semibold hover:underline"
+                  >
+                    Privacy Policy
+                  </Link>{' '}
+                  (v{LEGAL_DOCUMENTS.privacy_policy.version}).
+                </span>
+              </label>
+              {legalError && (
+                <p
+                  id="signup-legal-error"
+                  role="alert"
+                  className="flex items-start gap-1.5 text-status-error text-xs leading-relaxed mt-2.5"
+                >
+                  <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                  <span>{legalError}</span>
+                </p>
+              )}
+            </div>
+          )}
+
           <button
             type="submit"
             disabled={isBusy}
@@ -584,6 +663,21 @@ export function LoginPage() {
             Free to start. Sign up with email, Google or GitHub, or try a guest
             account — switch whenever you like.
           </p>
+        </div>
+
+        <div className="mt-6 pt-4 border-t border-border-subtle flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs">
+          <Link
+            to="/privacy"
+            className="inline-flex items-center gap-1.5 text-text-muted hover:text-brand-accent transition-colors"
+          >
+            <FileText size={13} /> Privacy Policy
+          </Link>
+          <Link
+            to="/terms"
+            className="inline-flex items-center gap-1.5 text-text-muted hover:text-brand-accent transition-colors"
+          >
+            <FileText size={13} /> Terms &amp; Conditions
+          </Link>
         </div>
       </div>
     </div>

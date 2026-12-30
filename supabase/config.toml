@@ -50,6 +50,10 @@ verify_jwt = true
 [functions.auth-email-guard]
 verify_jwt = true
 
+# Phase 19 — self-service privacy rights: data export & account deletion.
+[functions.account-privacy]
+verify_jwt = true
+
 # ------------------------------------------------------------------------------
 # Social sign-in (optional)
 # ------------------------------------------------------------------------------

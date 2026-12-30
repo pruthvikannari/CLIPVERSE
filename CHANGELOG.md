@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Legal compliance, Privacy Policy & Terms system**:
+  - Full app-specific **Privacy Policy v1.0** and **Terms & Conditions v1.0** in `apps/web/src/lib/legal/` with configurable operator placeholders (`VITE_LEGAL_*` env vars, documented in `.env.example`), India DPDP Act 2023 / IT Act 2000 / Consumer Protection Act 2019 alignment, actual processor/integration disclosure (Supabase, Vercel, OpenAI Whisper/GPT-4o-mini, optional providers, social platforms, FCM, GitHub, Google Fonts) and no fabricated certifications or operator identities.
+  - Public unauthenticated `/privacy` and `/terms` pages plus an in-app legal reader matching the lime-on-black design.
+  - Mandatory unchecked acceptance checkbox with clickable document links and validation on email sign-up; blocking acceptance/re-acceptance gate for Google/GitHub/guest and returning users (`App.tsx`, `AuthContext.tsx`, `LegalAcceptanceGate.tsx`).
+  - Migration `0011_legal_compliance.sql`: `legal_documents` version catalogue (public read, admin write) and append-only `user_legal_consents` ledger (owner SELECT/INSERT RLS only; user ID, doc type/version, status, method, UTC timestamp; unique per user/document/version; cascade delete with account).
+  - **Settings → Legal & Privacy** center (`LegalPrivacyPanel.tsx`): current status, document readers, About CLIPVERSE, acceptance history, functional privacy preferences (push notifications, automatic update checks), **Request My Data**, **Delete My Account** (typed confirmation + retained-copy disclosure), privacy support contact and pre-filled privacy concern reporting.
+  - New JWT-protected Edge Function `account-privacy` (`supabase/functions/account-privacy/`): JSON data export excluding secrets; self-service deletion with last-admin guard, storage cleanup for clip/thumbnail/report files, problem-report erasure, cascade auth deletion, audit logging and honest failure handling.
+  - `docs/LEGAL_COMPLIANCE.md` (architecture, consent flows, security audit, gaps, deployment runbook) and 11 new legal unit tests (101 web tests total).
 - **Guest account binding**: a guest can link Google or GitHub from **Settings → Account** (`supabase.auth.linkIdentity`) to keep the same account, workspace and clips on other devices. Requires Manual Linking to be enabled in the Supabase project. Added actionable errors for disabled manual linking and identities already linked elsewhere.
 - **Dashboard visual refresh**: weekly charts use Monday–Sunday ordering and rounded bars; System Status entries open related settings; workspace identifiers and anon keys are hidden and guest sessions show Guest.
 - **Android launcher icon**: updated the launcher icon source, web icons and in-app logo to the supplied glowing play mark, with a black adaptive-icon background.
