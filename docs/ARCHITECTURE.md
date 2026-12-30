@@ -135,7 +135,14 @@ flowchart TD
 
 ## 4. Security & Compliance Architecture
 
-- **OAuth Credential Vault**: Third-party social tokens (YouTube, Meta, TikTok) are encrypted at rest using AES-256 before database storage.
+- **OAuth Credential Vault**: Third-party social tokens (YouTube, Meta, TikTok) are encrypted at rest using AES-256 before database storage. Shared API/OAuth app credentials live in the admin-only `service_credentials` vault (AES-256-GCM, server-side `ENCRYPTION_KEY`) and are never shipped to the frontend.
 - **Least Privilege Access**: Supabase Storage access is granted through short-lived signed URLs or RLS-checked uploads; the client never holds a service-role credential.
 - **Worker Isolation**: Video rendering and AI execution run in sandboxed worker environments with strict memory and CPU quotas.
-- **Data Retention**: Temporary media files in scratch/temp directories are automatically pruned after rendering is completed.
+- **Data Retention**: Worker temp directories are deleted after each job; clip media is swept according to `platform_settings.clip_retention_days` (default 7 days, media purged with `media_purged_at` kept on clip rows), notifications after 30 days and audit logs after 90 days by housekeeping.
+- **Legal Compliance & Privacy System** (Phase 19, see `docs/LEGAL_COMPLIANCE.md`):
+  - `apps/web/src/lib/legal/` holds versioned Privacy Policy and Terms & Conditions content, operator/config placeholders and the consent client helpers.
+  - Public unauthenticated `/privacy` and `/terms` pages + in-app reader modal.
+  - `AuthContext` loads the signed-in account's consent history; `App.tsx` blocks the shell with `LegalAcceptanceGate` until both current document versions are accepted (covering OAuth, guest, email signup and version re-acceptance). Email signup also requires an unchecked mandatory checkbox with validation.
+  - Migration `0011_legal_compliance.sql`: `legal_documents` (version catalogue; public SELECT, admin write) and `user_legal_consents` (append-only owner SELECT/INSERT RLS, unique per user/document/version, UTC timestamp, cascade delete).
+  - Settings → Legal & Privacy center (`LegalPrivacyPanel.tsx`): readers, About, acceptance history, privacy preferences, **Request My Data**, **Delete My Account**, support contact and pre-filled privacy concern reporting.
+  - `account-privacy` Edge Function (`verify_jwt = true`): JSON export excluding secrets and self-service account deletion (last-admin guard, storage cleanup with honest failure, report deletion, auth cascade, best-effort audit log).

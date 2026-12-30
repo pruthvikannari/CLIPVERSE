@@ -62,6 +62,10 @@ export type Database = {
           invited_by: string | null;
           suspended_at: string | null;
           suspended_reason: string | null;
+          first_name?: string | null;
+          last_name?: string | null;
+          age?: number | null;
+          gender?: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -175,6 +179,30 @@ export type Database = {
           message: string;
           is_read: boolean;
           metadata: Record<string, unknown> | null;
+          created_at: string;
+        };
+      };
+      legal_documents: {
+        Row: {
+          doc_type: 'privacy_policy' | 'terms_conditions';
+          version: string;
+          title: string;
+          effective_date: string;
+          is_current: boolean;
+          summary: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+      };
+      user_legal_consents: {
+        Row: {
+          id: string;
+          user_id: string;
+          doc_type: 'privacy_policy' | 'terms_conditions';
+          doc_version: string;
+          status: 'accepted';
+          method: 'signup_checkbox' | 'onboarding_gate' | 'reacceptance_gate';
+          accepted_at: string;
           created_at: string;
         };
       };

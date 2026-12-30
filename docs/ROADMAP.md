@@ -35,6 +35,7 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 | Phase 16 | Workspace data plane (run queries against each user's own project) + multi-device sync: QR transfer and encrypted backup import/export | **Partially implemented** — data-plane switch done, worker/QR/backup pending |
 | Phase 17 | Design-system consistency + skeleton loading states | Implemented — shared primitives, all data screens converted |
 | Phase 18 | Dashboard visual refresh, assistant navigation, unified branding, hidden workspace identifiers & guest account binding | Implemented — local type-check, 90 tests, web build pass; live Supabase linking and APK test pending |
+| Phase 19 | Legal compliance system: Privacy Policy & Terms, versioned consent ledger, mandatory acceptance gates, Settings → Legal & Privacy center, data export & self-service account deletion | Implemented — migration `0011` + `account-privacy` function + 11 legal tests (101 web tests total); deploy/OAuth publishing verification pending |
 
 ---
 
@@ -183,3 +184,17 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 - [x] Docs updated: README, CHANGELOG, ARCHITECTURE, APP_GUIDE, CENTRAL_AUTH_SETUP, SUPABASE_FREE_PLAN_SETUP, ROADMAP, SESSION_HANDOVER, AGENT_WORK_LOG
 - [ ] Enable **Manual Linking** in the live Supabase project and run a live guest→Google/GitHub binding test on web and device (confirm same user id, workspace, clips and reload restore)
 - [ ] Merge `feature/dashboard-visual-refresh` → `develop`/`main` and build/install the APK through GitHub Actions
+
+### 10. Phase 19 — Legal Compliance, Privacy Policy & Terms (Implemented; deployment/Google OAuth publishing pending)
+- [x] App-specific Privacy Policy v1.0 and Terms & Conditions v1.0 (`apps/web/src/lib/legal/`) grounded in actual data flows, processors and India DPDP Act 2023 / IT Act 2000 / Consumer Protection Act 2019 context
+- [x] Configurable operator placeholders via `VITE_LEGAL_*` env vars (no invented entity/address/officer)
+- [x] Public unauthenticated `/privacy` and `/terms` pages + in-app legal reader modal matching the design system
+- [x] Mandatory unchecked signup checkbox with clickable links and validation; blocking OAuth/guest/re-acceptance gate (`LegalAcceptanceGate`)
+- [x] `supabase/migrations/0011_legal_compliance.sql`: `legal_documents` + append-only `user_legal_consents` (RLS, unique per user/doc/version, UTC timestamp)
+- [x] **Settings → Legal & Privacy** center: status, documents, About CLIPVERSE, acceptance history, privacy preferences (push notifications + update checks), Request My Data, Delete My Account (typed confirmation + disclosure), Contact Privacy Support, Report a Privacy Concern
+- [x] `account-privacy` Edge Function (JWT-protected): JSON export excluding secrets; self-service deletion with last-admin guard, storage cleanup, report erasure, auth cascade, audit log and honest failures
+- [x] `docs/LEGAL_COMPLIANCE.md` (architecture, consent matrix, security audit, known gaps, deployment runbook) + README/CHANGELOG/env docs
+- [x] Local verification: `pnpm type-check` PASS, `pnpm test` PASS (web 101 tests + worker 7 tests), `pnpm --filter @clipverse/web build` PASS
+- [ ] Apply migration `0011` to the central Supabase project and deploy `account-privacy` Edge Function
+- [ ] Verify deployed `/privacy` and `/terms` HTTP 200, run live legal gate/export/deletion tests, configure Google OAuth Branding URLs on an owner-verified authorized domain and publish the OAuth app
+- [ ] Legal review: confirm operator entity/address/grievance officer env values, DPDP children's age/minor consent approach (current age gate 13+ vs DPDP child <18), processor regions and jurisdiction-specific review before commercial launch

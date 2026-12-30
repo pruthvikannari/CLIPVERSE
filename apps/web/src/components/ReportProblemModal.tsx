@@ -16,6 +16,7 @@ const CATEGORIES = [
   'Social Media Integration',
   'UI / Design Issue',
   'Performance / Slow Loading',
+  'Privacy / Data Concern',
   'Feature Request',
   'Other',
 ] as const;
@@ -26,9 +27,15 @@ const REQUEST_TYPES = [
   'Feature Request',
   'UI/UX Feedback',
   'Account Assistance',
+  'Privacy / Data Rights Request',
   'General Feedback',
   'Other',
 ] as const;
+
+export interface ReportPrefill {
+  category?: string;
+  requestType?: string;
+}
 
 function generateTicketId(): string {
   const random = Math.random().toString(36).slice(2, 7).toUpperCase();
@@ -39,9 +46,11 @@ function generateTicketId(): string {
 export function ReportProblemModal({
   open,
   onClose,
+  prefill,
 }: {
   open: boolean;
   onClose: () => void;
+  prefill?: ReportPrefill | null;
 }) {
   const { user, profile } = useAuth();
   const { current } = useUpdates();
@@ -66,6 +75,16 @@ export function ReportProblemModal({
     setReporterName(prev => prev || profile?.display_name || user?.email?.split('@')[0] || '');
     setReporterEmail(prev => prev || profile?.email || user?.email || '');
   }, [open, profile, user]);
+
+  useEffect(() => {
+    if (!open || !prefill) return;
+    if (prefill.category && (CATEGORIES as readonly string[]).includes(prefill.category)) {
+      setCategory(prefill.category);
+    }
+    if (prefill.requestType && (REQUEST_TYPES as readonly string[]).includes(prefill.requestType)) {
+      setRequestType(prefill.requestType);
+    }
+  }, [open, prefill]);
 
   useEffect(() => {
     if (!open) return;

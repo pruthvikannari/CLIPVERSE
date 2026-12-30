@@ -1,5 +1,15 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { Session, User } from '@supabase/supabase-js';
+import type { LegalAcceptanceMethod } from '../lib/legal/config';
+import {
+  clearPendingLegalAcceptance,
+  defaultGateMethod,
+  fetchLegalConsents,
+  isLegalAccepted,
+  readPendingLegalAcceptance,
+  recordLegalConsents,
+  type LegalConsentRecord,
+} from '../lib/legal/consent';
 import { supabase, getSupabaseConfig, Database } from '../lib/supabase';
 import { describeAuthError, readAuthRedirectError } from '../lib/authErrors';
 import { profileUpgradePatch } from '../lib/profileSync';
@@ -23,6 +33,7 @@ import {
 } from '../lib/workspace';
 
 type Profile = Database['public']['Tables']['profiles']['Row'];
+type LegalStatus = 'loading' | 'accepted' | 'required' | 'error';
 
 interface AuthContextType {
   session: Session | null;
@@ -54,6 +65,14 @@ interface AuthContextType {
   dataUserId: string | null;
   /** Re-read the local workspace client state (after linking or toggling). */
   refreshWorkspace: () => void;
+  /** Immutable legal acceptance history for the signed-in account. */
+  legalConsents: LegalConsentRecord[];
+  /** Whether the current Privacy Policy + Terms versions are accepted. */
+  legalStatus: LegalStatus;
+  legalError: string | null;
+  /** Record acceptance of the current versions (used by the blocking gate). */
+  acceptLegal: (method?: LegalAcceptanceMethod) => Promise<{ error: string | null }>;
+  refreshLegalConsents: () => Promise<void>;
   clearAuthError: () => void;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (
@@ -136,8 +155,93 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [workspaceUrl, setWorkspaceUrl] = useState<string | null>(null);
   const [workspaceStatus, setWorkspaceStatus] = useState<'idle' | 'restoring' | 'connected'>('idle');
   const [workspaceDataPlane, setWorkspaceDataPlane] = useState(false);
+  const [legalConsents, setLegalConsents] = useState<LegalConsentRecord[]>([]);
+  const [legalStatus, setLegalStatus] = useState<LegalStatus>('loading');
+  const [legalError, setLegalError] = useState<string | null>(null);
+  const legalRequestRef = useRef(0);
 
   const { isConfigured } = getSupabaseConfig();
+
+  async function loadLegalConsents(
+    userId: string,
+    allowPending = true,
+    accountEmail?: string | null
+  ) {
+    const requestId = ++legalRequestRef.current;
+    setLegalError(null);
+    setLegalStatus('loading');
+
+    try {
+      const fetched = await fetchLegalConsents(userId);
+      if (requestId !== legalRequestRef.current) return;
+
+      if (fetched.error) {
+        setLegalConsents([]);
+        setLegalError(fetched.error);
+        setLegalStatus('error');
+        return;
+      }
+
+      let rows = fetched.rows;
+      // A pre-auth checkbox (email signup) may have just produced an immediate
+      // session. Record that explicit acceptance once, only if versions match
+      // the versions the user checked and the marker is still fresh.
+      if (allowPending && !isLegalAccepted(rows)) {
+        const pending = readPendingLegalAcceptance(accountEmail);
+        if (pending) {
+          const recorded = await recordLegalConsents(userId, pending.method);
+          if (requestId !== legalRequestRef.current) return;
+          if (!recorded.error) {
+            clearPendingLegalAcceptance();
+            rows = recorded.rows;
+          }
+        }
+      }
+
+      setLegalConsents(rows);
+      setLegalStatus(isLegalAccepted(rows) ? 'accepted' : 'required');
+    } catch (err) {
+      if (requestId !== legalRequestRef.current) return;
+      setLegalConsents([]);
+      setLegalError(
+        err instanceof Error ? err.message : 'Could not load your legal acceptance status.'
+      );
+      setLegalStatus('error');
+    }
+  }
+
+  async function refreshLegalConsents() {
+    if (!user) return;
+    await loadLegalConsents(user.id, true, user.email);
+  }
+
+  async function acceptLegal(method?: LegalAcceptanceMethod) {
+    if (!user) return { error: 'You must be signed in to accept the legal documents.' };
+    const chosen = method ?? defaultGateMethod(legalConsents);
+    try {
+      const result = await recordLegalConsents(user.id, chosen);
+      if (result.error) {
+        setLegalError(result.error);
+        return { error: result.error };
+      }
+      clearPendingLegalAcceptance();
+      setLegalConsents(result.rows);
+      const accepted = isLegalAccepted(result.rows);
+      setLegalStatus(accepted ? 'accepted' : 'required');
+      if (accepted) {
+        setLegalError(null);
+        return { error: null };
+      }
+      const message = 'Could not verify acceptance of both legal documents. Please retry.';
+      setLegalError(message);
+      return { error: message };
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Could not record your acceptance. Please retry.';
+      setLegalError(message);
+      return { error: message };
+    }
+  }
 
   async function fetchProfile(authUser: User) {
     try {
@@ -168,6 +272,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function refreshProfile() {
     if (user) await fetchProfile(user);
   }
+
+  // Load the signed-in account's immutable legal acceptance history. Any user
+  // without the current Privacy Policy + Terms versions is blocked by the gate
+  // in App until they accept (covers OAuth, guest, email and version updates).
+  useEffect(() => {
+    if (!isConfigured || !user) {
+      legalRequestRef.current += 1;
+      setLegalConsents([]);
+      setLegalError(null);
+      setLegalStatus('loading');
+      return;
+    }
+    void loadLegalConsents(user.id, true, user.email);
+    return () => {
+      legalRequestRef.current += 1;
+    };
+  }, [isConfigured, user?.id]);
 
   useEffect(() => {
     if (!isConfigured) {
@@ -370,6 +491,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    clearPendingLegalAcceptance();
+    legalRequestRef.current += 1;
+    setLegalConsents([]);
+    setLegalError(null);
+    setLegalStatus('loading');
     await supabase.auth.signOut();
     setProfile(null);
   }
@@ -387,6 +513,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       authProvider, isGuest, authError, connectionSync,
       workspaceConnected, workspaceUrl, workspaceStatus, workspaceDataPlane,
       dataUserId, refreshWorkspace,
+      legalConsents, legalStatus, legalError, acceptLegal, refreshLegalConsents,
       clearAuthError: () => setAuthError(null),
       signIn, signUp, signInWithProvider, linkWithProvider, continueAsGuest, signOut, refreshProfile
     }}>
