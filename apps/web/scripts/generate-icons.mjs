@@ -252,8 +252,8 @@ function renderArtwork(image, bounds, size, coverage = 1) {
 }
 
 /**
- * Extracts the white play mark from the artwork as a transparent-background
- * image, for the adaptive-icon foreground layer.
+ * Legacy helper retained for older generated assets. Adaptive launcher icons
+ * must use the original raster artwork so the neon glow is not discarded.
  */
 function extractGlyph(image) {
   const { width, height, pixels } = image;
@@ -360,11 +360,10 @@ for (const [density, legacy, foreground] of DENSITIES) {
   const dir = join(NATIVE_RES, `mipmap-${density}`);
   write(join(dir, 'ic_launcher.png'), legacy, legacy, renderArtwork(source, bounds, legacy));
   write(join(dir, 'ic_launcher_round.png'), legacy, legacy, applyCircleMask(renderArtwork(source, bounds, legacy), legacy));
-  // Adaptive foreground: the play mark on a transparent 108dp layer. The
-  // artwork's furthest point sits at 0.75 of the glyph box's half-diagonal, so
-  // a 0.48 coverage keeps every corner inside the 66dp safe-zone circle that
-  // launchers are allowed to show (33dp / 54dp = 0.61).
-  write(join(dir, 'ic_launcher_foreground.png'), foreground, foreground, renderArtwork(glyph.image, glyph.bounds, foreground, 0.48));
+  // Adaptive foreground: use the original PNG artwork, including its black
+  // background and neon-green glow. Do not extract/recreate only the white
+  // glyph: Android 8+ uses this layer for the launcher identity icon.
+  write(join(dir, 'ic_launcher_foreground.png'), foreground, foreground, renderArtwork(source, bounds, foreground, 1));
 }
 
 const PORTRAIT = [
