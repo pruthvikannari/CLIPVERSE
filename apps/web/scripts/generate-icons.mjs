@@ -356,14 +356,19 @@ const DENSITIES = [
   ['xxxhdpi', 192, 432],
 ];
 
+// Keep the full raster artwork comfortably inside Android launcher masks,
+// including Vivo's more aggressive adaptive-icon crop. The black adaptive
+// background remains visible through the transparent padding.
+const LAUNCHER_COVERAGE = 0.72;
+
 for (const [density, legacy, foreground] of DENSITIES) {
   const dir = join(NATIVE_RES, `mipmap-${density}`);
-  write(join(dir, 'ic_launcher.png'), legacy, legacy, renderArtwork(source, bounds, legacy));
-  write(join(dir, 'ic_launcher_round.png'), legacy, legacy, applyCircleMask(renderArtwork(source, bounds, legacy), legacy));
+  write(join(dir, 'ic_launcher.png'), legacy, legacy, renderArtwork(source, bounds, legacy, LAUNCHER_COVERAGE));
+  write(join(dir, 'ic_launcher_round.png'), legacy, legacy, applyCircleMask(renderArtwork(source, bounds, legacy, LAUNCHER_COVERAGE), legacy));
   // Adaptive foreground: use the original PNG artwork, including its black
   // background and neon-green glow. Do not extract/recreate only the white
   // glyph: Android 8+ uses this layer for the launcher identity icon.
-  write(join(dir, 'ic_launcher_foreground.png'), foreground, foreground, renderArtwork(source, bounds, foreground, 1));
+  write(join(dir, 'ic_launcher_foreground.png'), foreground, foreground, renderArtwork(source, bounds, foreground, LAUNCHER_COVERAGE));
 }
 
 const PORTRAIT = [
