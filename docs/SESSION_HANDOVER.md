@@ -6,20 +6,22 @@
 ---
 
 ## Last Updated
-- **Date**: 2026-12-30
-- **Active Branch**: `feature/legal-compliance` (branched from `main` `e91cef9`; Phase 19 verified locally)
+- **Date**: 2026-12-31
+- **Active Branch**: `main` (Phase 19 merged via PR #3 and live-verified; deployment docs updates in PR #4)
 - **Default Branch**: `main` remains the released tree; `develop` is the integration branch.
 - **Releases**: `debug-latest` → `CLIPVERSE-debug-v<package-version>.apk`; signed releases → `CLIPVERSE-release-v<package-version>.apk`; demo assets remain `clipverse-setup-assistant.mp4`, `setup-assistant-demo.gif`, and `frame-14s.png`.
 
 ## Last Completed Milestone
-- **Phase 19 — Legal compliance, Privacy Policy & Terms system** (2026-12-30)
+- **Phase 19 — Legal compliance, Privacy Policy & Terms system** (2026-12-30, deployed and live-verified 2026-12-31)
   - Full app-specific Privacy Policy v1.0 and Terms & Conditions v1.0 (`apps/web/src/lib/legal/config.ts`, `documents.ts`) grounded in real data flows/processors and India DPDP Act 2023 / IT Act 2000 / Consumer Protection Act 2019 context; operator entity/address/grievance officer remain honest configurable placeholders (`VITE_LEGAL_*`).
   - Public unauthenticated `/privacy` and `/terms` pages (`LegalDocumentPage.tsx`) + in-app legal reader modal (`LegalDocumentModal.tsx`) matching the lime-on-black design.
   - Mandatory unchecked signup acceptance checkbox with clickable links and validation (`LoginPage.tsx`); blocking acceptance/re-acceptance gate (`LegalAcceptanceGate.tsx`, `AuthContext.tsx`, `App.tsx`) covering Google/GitHub OAuth, guest sessions, email signup and version updates without bypass.
   - `supabase/migrations/0011_legal_compliance.sql`: `legal_documents` version catalogue + append-only `user_legal_consents` ledger (RLS owner SELECT/INSERT only, unique user/doc/version, UTC timestamp, cascade delete) with `public.legal_documents` typed in `lib/supabase.ts`.
   - **Settings → Legal & Privacy** center (`LegalPrivacyPanel.tsx`): current status, readers, About CLIPVERSE, acceptance history, functional privacy preferences (push notifications + automatic update checks), **Request My Data**, **Delete My Account** (typed DELETE confirmation + retained-copy disclosure), **Contact Privacy Support**, **Report a Privacy Concern** (prefills `ReportProblemModal`).
   - New JWT-protected Edge Function `supabase/functions/account-privacy/index.ts` (`verify_jwt = true`): JSON data export excluding secrets; self-service account deletion with last-admin guard, storage cleanup (`clipverse-media` clip/thumb/report files), problem-report deletion, auth cascade, best-effort audit logging and honest failure handling.
-  - Docs: `docs/LEGAL_COMPLIANCE.md` (new), README, CHANGELOG, ARCHITECTURE, ROADMAP, SESSION_HANDOVER, AGENT_WORK_LOG, `.env.example`.
+  - Deployed live: migration `0011` applied (workflow `52774055619`); all Edge Functions including `account-privacy` deployed (workflow `52774015242`, 401 JWT probe verified); PR #3 merged to `main` (`a9ffcd8`, CI run `52774015333`); Vercel project reconnected from old `pruthvikannari/project-clipverse` repo to `pruthvikannari/CLIPVERSE`; production bundle `index-CBmIlEsv.js` live 2026-12-31 17:02 UTC.
+  - Live legal verification: `/privacy` + `/terms` HTTP 200 and Privacy Policy rendered (screenshot); Google Cloud OAuth app published **In production** (`CLIPVERSE Web`, branding URLs + authorized domain `project-clipverse.vercel.app`, home/privacy/terms links saved); Supabase Google provider enabled; live Google sign-in succeeded; new Google account blocked by legal gate until acceptance and consent rows recorded (2026-12-31 17:59:52 UTC, method `onboarding_gate`); Settings → Legal & Privacy displayed Accepted status/history; **Request My Data** downloaded `clipverse-data-export-2026-12-31.json` (valid JSON, included account + legal consents with UTC timestamps, excluded secrets/tokens/other users).
+  - Still pending live: disposable-account **Delete My Account** run, email signup unchecked-checkbox validation run, privacy concern prefill UI run, version-bump re-acceptance run; operator placeholders/legal review; Google branding verification (logo/name display) optional.
   - Verified locally: `pnpm type-check` passed (4/4 packages); `pnpm test` passed (web **101** tests / 8 files, worker 7 tests); `pnpm --filter @clipverse/web build` passed.
 
 ## Previous Completed Milestones
@@ -44,23 +46,25 @@
 - `pnpm test` (monorepo) → **PASSED** (web 101 + worker 7).
 - `pnpm --filter @clipverse/web build` → **PASSED** (Vite production build).
 - `pnpm lint` → no configured lint task (repo has no ESLint config); documented, not a failure.
-- Not executable locally in this environment: live Supabase migration/Edge deployment, live browser auth/export/delete round-trip, Google OAuth publishing (requires deployed legal URLs on an owner-verified authorized domain), Gradle APK build.
+- **Live Supabase** → migration `0011` applied (workflow `52774055619`); all Edge Functions deployed (workflow `52774015242`); `account-privacy` unauthenticated probe returns `401 UNAUTHORIZED_NO_AUTH_HEADER`.
+- **Live Vercel** → `https://project-clipverse.vercel.app/privacy` and `/terms` return **200**, production asset `index-CBmIlEsv.js` (2026-12-31 17:02 UTC) contains legal system code; Privacy Policy page rendered and confirmed by owner screenshot.
+- **Live Google OAuth** → OAuth app `CLIPVERSE Web` published **In production**; Supabase Google provider **ENABLED**; Google sign-in succeeded with no errors; new account recorded legal acceptance (`Privacy Policy v1.0` + `Terms & Conditions v1.0`, 2026-12-31 17:59:52 UTC, `onboarding_gate`) and Settings → Legal & Privacy showed **Accepted** + history.
+- **Live data export** → `Request My Data` downloaded `clipverse-data-export-2026-12-31.json` (generated 2026-12-31T18:05:55.882Z); valid JSON with account, legal documents catalogue, legal consents (UTC timestamps) and `excluded_for_security` list; no secrets/tokens present.
+- Not yet executed live: disposable-account **Delete My Account** run, email signup unchecked-checkbox validation, privacy concern prefill, version-bump re-acceptance; Gradle APK build.
 
 ## Known Errors / Blockers
-1. **Vercel production deployment of the legal pages currently building / awaiting verification** — the project had been connected to the old `pruthvikannari/project-clipverse` repo (serving the Dec 25 build); it has now been reconnected to `pruthvikannari/CLIPVERSE` and a production build from `main` has been triggered. Confirm `/privacy` and `/terms` serve the new bundle and render policy content.
-2. **Legal functional tests are pending live verification** — migration `0011` is applied and `account-privacy` is deployed (401 probe verified); now verify signup consent rows, OAuth/guest gate, export download, delete flow and privacy concern prefill in the deployed app.
-3. **Google OAuth Publish is blocked** — Google Cloud OAuth branding requires homepage/privacy/terms URLs on an owner-verified authorized domain; `project-clipverse.vercel.app` is not an owned/authorized domain. Need a custom domain (or verified domain) plus real legal entity/contact placeholders configured in Vercel env before publishing (no Testing workaround).
-4. **Legal placeholders** — `VITE_LEGAL_ENTITY_NAME`, `VITE_LEGAL_ENTITY_ADDRESS`, `VITE_LEGAL_GRIEVANCE_OFFICER` (and grievance email if different) must be filled before commercial launch; age gate remains 13+ pending DPDP children's-data review; documents are not a substitute for legal advice.
-5. **Guest→Google/GitHub linking untested live** — requires Manual Linking enabled in Supabase Auth.
-6. **Signed release APK** still needs `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`.
-7. **Custom SMTP** — with confirmations enabled, public signup depends on SMTP; see `docs/SUPABASE_FREE_PLAN_SETUP.md`.
-8. **ESLint not configured** — `pnpm lint` runs zero tasks.
-9. **Worker not hosted yet** — clipping jobs remain pending until a worker host is available; Phase 16 workspace data-plane worker/publishing remains pending.
-10. External clipping providers (`OpenShorts`, `ClipSDK`, `Cutawan`, `SupoClip`) remain `manual_only` / `unverified`.
+1. **Legal live checks remaining** — run **Delete My Account** on a disposable account (and verify storage cleanup + audit row), email signup checkbox validation, privacy concern prefill, and a version-bump re-acceptance test on a staging/test user. Export + Google gate are live-verified.
+2. **Legal placeholders / review** — `VITE_LEGAL_ENTITY_NAME`, `VITE_LEGAL_ENTITY_ADDRESS`, `VITE_LEGAL_GRIEVANCE_OFFICER` (and grievance email if different) must be filled before commercial launch; age gate remains 13+ pending DPDP children's-data review; documents are not a substitute for legal advice.
+3. **Google branding verification** — OAuth app is published In production and works for sign-in; Verification Center shows a branding warning (logo/name not shown until brand verification). Google account chooser still displays Supabase callback host `kbpoytfwmnzasjacuhip.supabase.co` on the free plan; only a paid Supabase custom domain or custom OAuth flow would change that host. Client secret is stored only in Supabase (and owner's downloaded JSON) — never commit it.
+4. **Guest→Google/GitHub linking untested live** — requires Manual Linking enabled in Supabase Auth.
+5. **Signed release APK** still needs `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD`.
+6. **Custom SMTP** — with confirmations enabled, email signup depends on SMTP; Google sign-in works without it; see `docs/SUPABASE_FREE_PLAN_SETUP.md`.
+7. **ESLint not configured** — `pnpm lint` runs zero tasks.
+8. **Worker not hosted yet** — clipping jobs remain pending until a worker host is available; Phase 16 workspace data-plane worker/publishing remains pending.
+9. External clipping providers (`OpenShorts`, `ClipSDK`, `Cutawan`, `SupoClip`) remain `manual_only` / `unverified`.
 
 ## Exact Next Steps
-1. Confirm the Vercel production deployment triggered from `main` succeeded; verify `https://project-clipverse.vercel.app/privacy` and `/terms` serve the new bundle and render the Privacy Policy / Terms content (HTTP 200 + new JS asset containing legal markers).
-2. Run live functional tests on the deployed app: email signup unchecked blocked; checked records both consents; guest/Google gate blocks until accepted; export JSON downloads; delete test account removes storage/auth/data and leaves minimal audit row; privacy concern prefill.
-3. Configure owner-verified custom domain for the legal pages, add Vercel env `VITE_PUBLIC_APP_URL` + `VITE_LEGAL_*` values, add homepage/privacy/terms URLs + authorized domain in Google Cloud OAuth branding, then finish Google OAuth client + Supabase provider and publish.
-4. Enable Manual Linking + finish guest→Google/GitHub test; set up SMTP; configure signed release APK secrets; merge/push Phase 18 branch work if still unmerged; host the worker.
-5. Have a qualified lawyer review the final Privacy Policy/Terms, entity/address/officer disclosures and DPDP children's-data approach before commercial launch.
+1. Run remaining live legal checks with a disposable account: Delete My Account (verify central data + storage removal and audit row), email signup unchecked-checkbox validation, privacy concern prefill, and version-bump re-acceptance.
+2. Add confirmed operator values to Vercel env (`VITE_PUBLIC_APP_URL`, `VITE_LEGAL_ENTITY_NAME`, `VITE_LEGAL_ENTITY_ADDRESS`, `VITE_LEGAL_CONTACT_EMAIL`, `VITE_LEGAL_GRIEVANCE_OFFICER`, `VITE_LEGAL_GRIEVANCE_EMAIL`, `VITE_LEGAL_JURISDICTION`) and redeploy; optionally submit Google OAuth branding verification.
+3. Enable Manual Linking + finish guest→Google/GitHub test; set up SMTP; configure signed release APK secrets; merge/push Phase 18 branch work if still unmerged; host the worker.
+4. Have a qualified lawyer review the final Privacy Policy/Terms, entity/address/officer disclosures and DPDP children's-data approach before commercial launch.

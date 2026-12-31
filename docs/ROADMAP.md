@@ -185,7 +185,7 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 - [ ] Enable **Manual Linking** in the live Supabase project and run a live guest→Google/GitHub binding test on web and device (confirm same user id, workspace, clips and reload restore)
 - [ ] Merge `feature/dashboard-visual-refresh` → `develop`/`main` and build/install the APK through GitHub Actions
 
-### 10. Phase 19 — Legal Compliance, Privacy Policy & Terms (Implemented; deployment/Google OAuth publishing pending)
+### 10. Phase 19 — Legal Compliance, Privacy Policy & Terms (Live; remaining optional checks)
 - [x] App-specific Privacy Policy v1.0 and Terms & Conditions v1.0 (`apps/web/src/lib/legal/`) grounded in actual data flows, processors and India DPDP Act 2023 / IT Act 2000 / Consumer Protection Act 2019 context
 - [x] Configurable operator placeholders via `VITE_LEGAL_*` env vars (no invented entity/address/officer)
 - [x] Public unauthenticated `/privacy` and `/terms` pages + in-app legal reader modal matching the design system
@@ -197,5 +197,8 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 - [x] Local verification: `pnpm type-check` PASS, `pnpm test` PASS (web 101 tests + worker 7 tests), `pnpm --filter @clipverse/web build` PASS
 - [x] Apply migration `0011` to the central Supabase project and deploy `account-privacy` Edge Function (verified live 2026-12-30: migration applied via workflow run `52774055619`; functions deployed via `52774015242`; `account-privacy` returns `401` without JWT)
 - [x] Reconnect Vercel project from old `project-clipverse` repo to `pruthvikannari/CLIPVERSE` (2026-12-31)
-- [ ] Verify deployed `/privacy` and `/terms` through Vercel production build, run live legal gate/export/deletion tests, configure Google OAuth Branding URLs on an owner-verified authorized domain and publish the OAuth app
-- [ ] Legal review: confirm operator entity/address/grievance officer env values, DPDP children's age/minor consent approach (current age gate 13+ vs DPDP child <18), processor regions and jurisdiction-specific review before commercial launch
+- [x] Live legal pages on Vercel: `/privacy` + `/terms` HTTP 200, new bundle `index-CBmIlEsv.js` live 2026-12-31, Privacy Policy rendered (verified by owner)
+- [x] Google OAuth published **In production**: `CLIPVERSE Web` client, Branding home/privacy/terms URLs + authorized domain `project-clipverse.vercel.app`, Supabase Google provider enabled, live Google sign-in succeeded; legal gate recorded `onboarding_gate` consent rows (2026-12-31 17:59:52 UTC) and Settings → Legal & Privacy showed Accepted/history
+- [x] Live **Request My Data** export downloaded and validated (`clipverse-data-export-2026-12-31.json`, 2026-12-31T18:05:55.882Z; consents included, secrets excluded)
+- [ ] Remaining live checks with a disposable account: Delete My Account, email signup unchecked-checkbox validation, privacy concern prefill, version-bump re-acceptance
+- [ ] Legal review + env: confirm operator entity/address/grievance officer `VITE_LEGAL_*` values, DPDP children's age/minor consent approach (current age gate 13+ vs DPDP child <18), processor regions and jurisdiction-specific review before commercial launch; optional Google branding verification (logo/name display; chooser still displays Supabase callback host on Free plan)
