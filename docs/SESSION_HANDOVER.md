@@ -47,8 +47,8 @@
 - Not executable locally in this environment: live Supabase migration/Edge deployment, live browser auth/export/delete round-trip, Google OAuth publishing (requires deployed legal URLs on an owner-verified authorized domain), Gradle APK build.
 
 ## Known Errors / Blockers
-1. **Legal pages are not yet live on Vercel** — after commit/push, Vercel must redeploy `apps/web` and `/privacy` + `/terms` must return HTTP 200 before Google OAuth Branding can use them.
-2. **Migration `0011` and `account-privacy` Edge Function are not yet deployed** — apply migration via the Supabase Migrations workflow and let the functions workflow deploy `account-privacy` (push to GitHub triggers functions workflow; migrations workflow is manual dispatch). Until deployed, the legal gate shows a clear storage-not-available error and export/delete invoke fails honestly.
+1. **Vercel production deployment of the legal pages currently building / awaiting verification** — the project had been connected to the old `pruthvikannari/project-clipverse` repo (serving the Dec 25 build); it has now been reconnected to `pruthvikannari/CLIPVERSE` and a production build from `main` has been triggered. Confirm `/privacy` and `/terms` serve the new bundle and render policy content.
+2. **Legal functional tests are pending live verification** — migration `0011` is applied and `account-privacy` is deployed (401 probe verified); now verify signup consent rows, OAuth/guest gate, export download, delete flow and privacy concern prefill in the deployed app.
 3. **Google OAuth Publish is blocked** — Google Cloud OAuth branding requires homepage/privacy/terms URLs on an owner-verified authorized domain; `project-clipverse.vercel.app` is not an owned/authorized domain. Need a custom domain (or verified domain) plus real legal entity/contact placeholders configured in Vercel env before publishing (no Testing workaround).
 4. **Legal placeholders** — `VITE_LEGAL_ENTITY_NAME`, `VITE_LEGAL_ENTITY_ADDRESS`, `VITE_LEGAL_GRIEVANCE_OFFICER` (and grievance email if different) must be filled before commercial launch; age gate remains 13+ pending DPDP children's-data review; documents are not a substitute for legal advice.
 5. **Guest→Google/GitHub linking untested live** — requires Manual Linking enabled in Supabase Auth.
@@ -59,9 +59,8 @@
 10. External clipping providers (`OpenShorts`, `ClipSDK`, `Cutawan`, `SupoClip`) remain `manual_only` / `unverified`.
 
 ## Exact Next Steps
-1. Commit and push `feature/legal-compliance` (or merge to `main`/trigger Vercel production) so Vercel deploys the legal pages. Verify `https://project-clipverse.vercel.app/privacy` and `/terms` return HTTP 200 and render policy content.
-2. Apply migration `0011_legal_compliance.sql` to Supabase project `kbpoytfwmnzasjacuhip` (Actions → Supabase Migrations → Run workflow, or SQL Editor) and confirm the functions workflow deployed `account-privacy`. Verify `legal_documents` rows + RLS + function logs.
-3. Run live functional tests: email signup unchecked blocked; checked records both consents; guest/Google gate blocks until accepted; export JSON downloads; delete test account removes storage/auth/data and leaves minimal audit row; privacy concern prefill.
-4. Configure owner-verified custom domain for the legal pages, add Vercel env `VITE_PUBLIC_APP_URL` + `VITE_LEGAL_*` values, add homepage/privacy/terms URLs + authorized domain in Google Cloud OAuth branding, then finish Google OAuth client + Supabase provider and publish.
-5. Enable Manual Linking + finish guest→Google/GitHub test; set up SMTP; configure signed release APK secrets; merge/push Phase 18 branch work if still unmerged; host the worker.
-6. Have a qualified lawyer review the final Privacy Policy/Terms, entity/address/officer disclosures and DPDP children's-data approach before commercial launch.
+1. Confirm the Vercel production deployment triggered from `main` succeeded; verify `https://project-clipverse.vercel.app/privacy` and `/terms` serve the new bundle and render the Privacy Policy / Terms content (HTTP 200 + new JS asset containing legal markers).
+2. Run live functional tests on the deployed app: email signup unchecked blocked; checked records both consents; guest/Google gate blocks until accepted; export JSON downloads; delete test account removes storage/auth/data and leaves minimal audit row; privacy concern prefill.
+3. Configure owner-verified custom domain for the legal pages, add Vercel env `VITE_PUBLIC_APP_URL` + `VITE_LEGAL_*` values, add homepage/privacy/terms URLs + authorized domain in Google Cloud OAuth branding, then finish Google OAuth client + Supabase provider and publish.
+4. Enable Manual Linking + finish guest→Google/GitHub test; set up SMTP; configure signed release APK secrets; merge/push Phase 18 branch work if still unmerged; host the worker.
+5. Have a qualified lawyer review the final Privacy Policy/Terms, entity/address/officer disclosures and DPDP children's-data approach before commercial launch.

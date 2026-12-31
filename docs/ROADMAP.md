@@ -195,6 +195,7 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 - [x] `account-privacy` Edge Function (JWT-protected): JSON export excluding secrets; self-service deletion with last-admin guard, storage cleanup, report erasure, auth cascade, audit log and honest failures
 - [x] `docs/LEGAL_COMPLIANCE.md` (architecture, consent matrix, security audit, known gaps, deployment runbook) + README/CHANGELOG/env docs
 - [x] Local verification: `pnpm type-check` PASS, `pnpm test` PASS (web 101 tests + worker 7 tests), `pnpm --filter @clipverse/web build` PASS
-- [ ] Apply migration `0011` to the central Supabase project and deploy `account-privacy` Edge Function
-- [ ] Verify deployed `/privacy` and `/terms` HTTP 200, run live legal gate/export/deletion tests, configure Google OAuth Branding URLs on an owner-verified authorized domain and publish the OAuth app
+- [x] Apply migration `0011` to the central Supabase project and deploy `account-privacy` Edge Function (verified live 2026-12-30: migration applied via workflow run `52774055619`; functions deployed via `52774015242`; `account-privacy` returns `401` without JWT)
+- [x] Reconnect Vercel project from old `project-clipverse` repo to `pruthvikannari/CLIPVERSE` (2026-12-31)
+- [ ] Verify deployed `/privacy` and `/terms` through Vercel production build, run live legal gate/export/deletion tests, configure Google OAuth Branding URLs on an owner-verified authorized domain and publish the OAuth app
 - [ ] Legal review: confirm operator entity/address/grievance officer env values, DPDP children's age/minor consent approach (current age gate 13+ vs DPDP child <18), processor regions and jurisdiction-specific review before commercial launch
