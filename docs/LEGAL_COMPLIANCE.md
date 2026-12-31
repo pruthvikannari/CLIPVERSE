@@ -258,5 +258,8 @@ Local verification run on 2026-12-30 on branch `feature/legal-compliance`:
 | Monorepo tests | `pnpm test` | PASS — web 101 + worker 7 |
 | Production web build | `pnpm --filter @clipverse/web build` | PASS — Vite build completed |
 | Lint | `pnpm lint` | Not run/not configured for meaningful lint (existing repo gap noted in roadmap) |
-| Supabase migration/Edge deploy | GitHub Actions | See deployment notes / workflow run results |
-| Live legal pages / auth UI / export / delete | Manual post-deploy checklist above | See session handover for latest live verification status |
+| Supabase migration `0011` | GitHub Actions run `52774055619` | **PASS (live)** — log: `Applying migration 0011_legal_compliance.sql... Finished supabase db push` |
+| Edge Function deploy | GitHub Actions run `52774015242` | **PASS (live)** — all functions including `account-privacy` deployed; unauthenticated probe returns `401 UNAUTHORIZED_NO_AUTH_HEADER` (JWT enforced) |
+| CI on `main` (`a9ffcd8`) | GitHub Actions run `52774015333` | **PASS** — type-check, worker tests, web build, worker build |
+| Vercel Git connection | Vercel dashboard (2026-12-31) | **FIXED** — project had been linked to old `pruthvikannari/project-clipverse`; reconnected to `pruthvikannari/CLIPVERSE`; production deployment from `main` triggered via docs commit |
+| Live legal pages / auth UI / export / delete | Manual post-deploy checklist above | Pending verification after the Vercel deployment above completes (tracked in `docs/SESSION_HANDOVER.md`) |
