@@ -6,8 +6,8 @@
 ---
 
 ## Last Updated
-- **Date**: 2026-12-31
-- **Active Branch**: `main` (Phase 19 merged via PRs #3/#4/#5 and live-verified, including disposable-account deletion/RLS checks; owner follow-ups listed below)
+- **Date**: 2027-01-01
+- **Active Branch**: `main` (Phase 19 merged via PRs #3/#4/#5 and live-verified, including disposable-account deletion/RLS checks; owner follow-ups listed below; legal update popup feature merged)
 - **Default Branch**: `main` remains the released tree; `develop` is the integration branch.
 - **Releases**: `debug-latest` → `CLIPVERSE-debug-v<package-version>.apk`; signed releases → `CLIPVERSE-release-v<package-version>.apk`; demo assets remain `clipverse-setup-assistant.mp4`, `setup-assistant-demo.gif`, and `frame-14s.png`.
 
@@ -23,7 +23,8 @@
   - Live legal verification: `/privacy` + `/terms` HTTP 200 and Privacy Policy rendered (screenshot); Google Cloud OAuth app published **In production** (`CLIPVERSE Web`, branding URLs + authorized domain `project-clipverse.vercel.app`, home/privacy/terms links saved); Supabase Google provider enabled; live Google sign-in succeeded; new Google account blocked by legal gate until acceptance and consent rows recorded (2026-12-31 17:59:52 UTC, method `onboarding_gate`); Settings → Legal & Privacy displayed Accepted status/history; **Request My Data** downloaded `clipverse-data-export-2026-12-31.json` (valid JSON, included account + legal consents with UTC timestamps, excluded secrets/tokens/other users).
   - Live disposable-account privacy checks (2026-12-31): consent ledger RLS verified append-only (client UPDATE/DELETE affected 0 rows; cross-user insert denied; public `legal_documents` returns both v1.0 current; methods `onboarding_gate` and `signup_checkbox` recorded with DB UTC timestamps); account deletion verified through the deployed `account-privacy` function (invalid action 400, missing/lower-case confirm 400 with account intact, confirmed delete removed 2 uploaded storage objects, auth user removed, post-delete export 401, unauthenticated invocation 401). Deployed bundle `index-CwottvTl.js` (2026-12-31 18:17:30 GMT) contains signup validation, concern-prefill and typed-delete markers.
   - Remaining owner-dependent items: confirmed operator entity/address/grievance officer values in Vercel env (`VITE_LEGAL_*`), lawyer review incl. DPDP children's-data age gate (current 13+), optional Google branding verification/custom domain, SMTP/email-confirmation setup for public email signup, Manual Linking test, APK review. Interactive browser clicks for signup checkbox validation, privacy concern prefill and version-bump re-acceptance are implemented/deployed and covered by unit tests + live bundle markers, not clicked through this pass.
-  - Verified locally: `pnpm type-check` passed (4/4 packages); `pnpm test` passed (web **101** tests / 8 files, worker 7 tests); `pnpm --filter @clipverse/web build` passed.
+  - **Legal update popup** (2027-01-01): `LEGAL_DOCUMENTS` metadata now carries `changeSummary` bullets; `pendingLegalUpdates()` in `consent.ts` derives changed document(s) and previous accepted version; `LegalAcceptanceGate.tsx` renders a formal **Legal update** popup for returning users listing only changed docs, `Version old → new`, effective date, **What changed** bullets, **Read updated …** and **Open public page** links, and **Accept update & continue** (new documents show a **New** badge). Documentation updated (README, `docs/LEGAL_COMPLIANCE.md`, CHANGELOG, roadmap/work log). Local checks: web type-check PASS, **102** web tests PASS (12 legal tests), production web build PASS. No production version bump was published, so existing v1.0 consents are unaffected; popup activates on the next version bump.
+  - Verified locally: `pnpm type-check` passed (4/4 packages); `pnpm test` passed (web **102** tests / 8 files, worker 7 tests); `pnpm --filter @clipverse/web build` passed.
 
 ## Previous Completed Milestones
 - **Phase 18** — Visual refresh, assistant navigation, unified branding & guest account binding (**awaiting push/merge**; local type-check, 90 tests, web build passed on `feature/dashboard-visual-refresh`).
@@ -41,11 +42,11 @@
 
 ## Tests Performed and Results
 - `pnpm --filter @clipverse/web type-check` → **PASSED**.
-- `pnpm --filter @clipverse/web test` → **PASSED** (8 files, **101 tests**, incl. 11 new legal tests).
+- `pnpm --filter @clipverse/web test` → **PASSED** (8 files, **102 tests**, incl. 12 legal tests; added `pendingLegalUpdates` coverage for single-doc, both-doc, first-time and newly-added-document cases).
 - `pnpm --filter @clipverse/worker test` → **PASSED** (7 tests).
 - `pnpm type-check` (all packages) → **PASSED** (4/4).
-- `pnpm test` (monorepo) → **PASSED** (web 101 + worker 7).
-- `pnpm --filter @clipverse/web build` → **PASSED** (Vite production build).
+- `pnpm test` (monorepo) → **PASSED** (web 102 + worker 7).
+- `pnpm --filter @clipverse/web build` → **PASSED** (Vite production build; latest local bundle includes the legal update popup `changeSummary` / `Open public page` / `Accept update & continue` strings).
 - `pnpm lint` → no configured lint task (repo has no ESLint config); documented, not a failure.
 - **Live Supabase** → migration `0011` applied (workflow `52774055619`); all Edge Functions deployed (workflow `52774015242`); `account-privacy` unauthenticated probe returns `401 UNAUTHORIZED_NO_AUTH_HEADER`.
 - **Live Vercel** → `https://project-clipverse.vercel.app/privacy` and `/terms` return **200**, production asset `index-CBmIlEsv.js` (2026-12-31 17:02 UTC) contains legal system code; Privacy Policy page rendered and confirmed by owner screenshot.
@@ -54,7 +55,7 @@
 - **Live consent ledger / RLS (disposable guest)** → **PASSED**: public `legal_documents` read both v1.0 current; insert/upsert of both consents (`onboarding_gate`, `signup_checkbox`) recorded DB UTC timestamps; own UPDATE/DELETE affected 0 rows; cross-user insert denied; rows unchanged.
 - **Live disposable-account deletion** → **PASSED (API level)**: invalid action 400; delete without `DELETE` / wrong case 400 and account intact; confirmed delete returned `deleted: true`, `media_objects_removed: 2`, retained notice present; `getUser()` failed after delete; export after delete returned 401; unauthenticated function POST/GET returned 401. Audit writes are best-effort and not queried directly by client.
 - **Live bundle markers** → latest production bundle `index-CwottvTl.js` (2026-12-31 18:17:30 GMT) includes signup validation/checkbox id, pending marker, gate checkbox, privacy concern prefill values and typed-delete/export helpers.
-- Not executed as interactive browser clicks this pass: email signup unchecked-checkbox validation, privacy concern prefill modal, version-bump re-acceptance (covered by source/unit tests + live bundle markers); audit-log row inspection; Gradle APK build.
+- Not executed as interactive browser clicks this pass: email signup unchecked-checkbox validation, privacy concern prefill modal, version-bump re-acceptance popup (now implemented with change summary + links; covered by 12 legal unit tests and build, no live version bump published); audit-log row inspection; Gradle APK build.
 
 ## Known Errors / Blockers
 1. **Owner legal inputs required** — `VITE_LEGAL_ENTITY_NAME`, `VITE_LEGAL_ENTITY_ADDRESS`, `VITE_LEGAL_GRIEVANCE_OFFICER` (and confirmed contact/grievance emails, jurisdiction) must be provided and set in Vercel env before commercial launch; age gate remains 13+ pending owner/lawyer DPDP children's-data decision; legal documents require qualified lawyer review and are not a substitute for legal advice.

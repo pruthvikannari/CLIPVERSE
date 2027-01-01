@@ -6,9 +6,12 @@
  * immutable document version. When a document changes materially:
  *   1. bump the version/effective date below,
  *   2. update the document content in `documents.ts`,
- *   3. add a matching migration that marks the new version current in
+ *   3. replace `changeSummary` with short user-facing bullets describing what
+ *      changed (shown in the legal update popup returning users see),
+ *   4. add a matching migration that marks the new version current in
  *      `public.legal_documents` (`supabase/migrations/`),
- *   4. existing users are automatically asked to re-accept on next launch.
+ *   5. existing users are automatically asked to review and re-accept the
+ *      changed document(s) on next launch.
  *
  * Operator identity details are intentionally configurable through public
  * Vite env vars (see `.env.example` and `docs/LEGAL_COMPLIANCE.md`). The
@@ -30,6 +33,12 @@ export interface LegalDocumentMeta {
   version: string;
   effectiveDate: string;
   summary: string;
+  /**
+   * Short user-facing bullets describing what changed in this version. Shown
+   * inside the legal update popup when a returning user has accepted an older
+   * version. Replace this list whenever the document version is bumped.
+   */
+  changeSummary: string[];
 }
 
 export const LEGAL_DOC_TYPES: LegalDocType[] = ['privacy_policy', 'terms_conditions'];
@@ -43,6 +52,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocType, LegalDocumentMeta> = {
     effectiveDate: '2026-12-30',
     summary:
       'How CLIPVERSE collects, uses, stores, shares and deletes personal data across the web app, Android app, cloud worker and connected services.',
+    changeSummary: ['Initial Privacy Policy published.'],
   },
   terms_conditions: {
     type: 'terms_conditions',
@@ -52,6 +62,7 @@ export const LEGAL_DOCUMENTS: Record<LegalDocType, LegalDocumentMeta> = {
     effectiveDate: '2026-12-30',
     summary:
       'The rules for using CLIPVERSE, including accounts, acceptable use, user content, AI outputs, third-party platforms, liability and governing law.',
+    changeSummary: ['Initial Terms & Conditions published.'],
   },
 };
 
