@@ -4,22 +4,13 @@ import { AlertCircle, CheckCircle, ChevronDown, ChevronUp, Download, RefreshCw }
 import { Section, Toggle } from './ui';
 import { useUpdates } from '../contexts/UpdateContext';
 import { formatRelativeTime, formatUserFriendlyNotes } from '../lib/updates/core';
+import { startApkDownload } from '../lib/updates/download';
 
 const PLATFORM_LABEL: Record<string, string> = {
   android: 'Android App',
   ios: 'iOS App',
   web: 'Web App',
 };
-
-function triggerInAppDownload(url: string, filename: string) {
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.rel = 'noopener noreferrer';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
 
 export function AppUpdatesPanel() {
   const {
@@ -45,11 +36,9 @@ export function AppUpdatesPanel() {
   const handleDownload = () => {
     if (!downloadUrl || downloading) return;
     setDownloading(true);
-    try {
-      triggerInAppDownload(downloadUrl, release?.downloadName || 'CLIPVERSE-update.apk');
-    } finally {
+    void startApkDownload(downloadUrl, release?.downloadName || 'CLIPVERSE-update.apk').finally(() => {
       window.setTimeout(() => setDownloading(false), 1800);
-    }
+    });
   };
 
   return (
@@ -72,6 +61,9 @@ export function AppUpdatesPanel() {
             <p className="text-text-primary text-sm font-medium break-words">Check automatically</p>
             <p className="text-text-muted text-xs mt-0.5 break-words">
               Checks for new app versions in the background.
+              {platform === 'android'
+                ? ' Required updates are always checked so older versions cannot continue.'
+                : ''}
             </p>
           </div>
           <Toggle

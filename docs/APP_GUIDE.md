@@ -62,7 +62,7 @@ The mobile tab bar shows **Overview, Discover, Jobs, Clips**; everything else is
 | Social account connections | **Social Accounts → Connect** | One consent per channel |
 | Auto-publish + quality threshold | **Settings → Automation** | Threshold 5.0–10.0 |
 | Alerts | **Settings → Notifications** | Android push needs Firebase config |
-| App updates | **Settings → App updates** | Auto-check after launch + every 6 h |
+| App updates | **Settings → App updates** | Auto-check after launch + every 6 h; Android locks older builds until the latest APK is installed |
 
 **Security:** vault keys are encrypted with AES-256-GCM (`service_credentials`), writes are
 admin-only and audit-logged, and clients are blocked by RLS. The `service_role` key never belongs in
