@@ -1,6 +1,7 @@
 import React from 'react';
 import { Download, X } from 'lucide-react';
 import { useUpdates } from '../contexts/UpdateContext';
+import { startApkDownload } from '../lib/updates/download';
 
 /**
  * Non-blocking strip shown in the shell as soon as a newer version is published.
@@ -16,13 +17,7 @@ export function UpdateBanner() {
 
   const handleDownload = () => {
     if (!target) return;
-    const link = document.createElement('a');
-    link.href = target;
-    link.download = release.downloadName || 'CLIPVERSE-update.apk';
-    link.rel = 'noopener noreferrer';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    void startApkDownload(target, release.downloadName || 'CLIPVERSE-update.apk');
   };
 
   return (

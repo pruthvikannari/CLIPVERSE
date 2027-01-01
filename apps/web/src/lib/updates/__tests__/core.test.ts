@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   extractApkVersion,
   formatRelativeTime,
+  isForceUpdateRequired,
   isUpdateAvailable,
+  parseCachedRelease,
   parseCommit,
   parseRelease,
   sameCommit,
@@ -196,6 +198,64 @@ describe('isUpdateAvailable', () => {
 
   it('is false without a release', () => {
     expect(isUpdateAvailable({ version: '0.1.0', commit: '0123456' }, null)).toBe(false);
+  });
+});
+
+describe('isForceUpdateRequired', () => {
+  const newerRelease = parseRelease({
+    ...RELEASE,
+    assets: [
+      {
+        name: 'CLIPVERSE-debug-v0.2.7.apk',
+        browser_download_url: 'https://example.com/v0.2.7.apk',
+        updated_at: '2027-01-01T15:00:00Z',
+      },
+    ],
+  });
+
+  it('blocks outdated Android builds only', () => {
+    const oldAndroid = { version: '0.2.6', commit: 'abc1234' };
+    expect(isForceUpdateRequired('android', oldAndroid, newerRelease)).toBe(true);
+    expect(isForceUpdateRequired('web', oldAndroid, newerRelease)).toBe(false);
+    expect(isForceUpdateRequired('ios', oldAndroid, newerRelease)).toBe(false);
+  });
+
+  it('does not block when the local build is current', () => {
+    expect(
+      isForceUpdateRequired('android', { version: '0.2.7', commit: '0123456' }, newerRelease)
+    ).toBe(false);
+    expect(
+      isForceUpdateRequired(
+        'android',
+        { version: '0.2.8', commit: '0535ba9' },
+        newerRelease
+      )
+    ).toBe(false);
+    expect(isForceUpdateRequired('android', { version: '0.2.6' }, null)).toBe(false);
+  });
+});
+
+describe('parseCachedRelease', () => {
+  it('round-trips a persisted latest release', () => {
+    const release = parseRelease(RELEASE);
+    const cached = parseCachedRelease(JSON.stringify(release));
+    expect(cached).toEqual(release);
+  });
+
+  it('rejects malformed or incomplete cached payloads', () => {
+    expect(parseCachedRelease(null)).toBeNull();
+    expect(parseCachedRelease('not json')).toBeNull();
+    expect(parseCachedRelease(JSON.stringify({ tag: 'debug-latest' }))).toBeNull();
+    expect(
+      parseCachedRelease(
+        JSON.stringify({
+          tag: 'debug-latest',
+          title: 'Latest',
+          version: '0.2.7',
+          downloadUrl: '',
+        })
+      )
+    ).toBeNull();
   });
 });
 

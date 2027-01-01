@@ -3,8 +3,9 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { WifiOff, ShieldOff, LogOut, Loader2 } from 'lucide-react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { NotificationProvider } from './contexts/NotificationContext';
-import { UpdateProvider } from './contexts/UpdateContext';
+import { UpdateProvider, useUpdates } from './contexts/UpdateContext';
 import { UpdateBanner } from './components/UpdateBanner';
+import { ForcedUpdateModal } from './components/ForcedUpdateModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { initCapacitorPlugins, subscribeNetworkStatus } from './lib/capacitor';
 import { AppShell } from './components/layout/AppShell';
@@ -194,6 +195,38 @@ function AppRoutes() {
   );
 }
 
+function UpdateAwareContent({
+  reportOpen,
+  reportPrefill,
+  onCloseReport,
+}: {
+  reportOpen: boolean;
+  reportPrefill: ReportPrefill | null;
+  onCloseReport: () => void;
+}) {
+  const { forceUpdate } = useUpdates();
+
+  // Android: an outdated APK is locked behind the non-dismissible update
+  // screen. Nothing else (including the app shell and modals) renders.
+  if (forceUpdate) return <ForcedUpdateModal />;
+
+  return (
+    <>
+      <div className="flex flex-col h-full">
+        <UpdateBanner />
+        <div className="flex-1 min-h-0">
+          <AppRoutes />
+        </div>
+      </div>
+      <ReportProblemModal
+        open={reportOpen}
+        prefill={reportPrefill}
+        onClose={onCloseReport}
+      />
+    </>
+  );
+}
+
 function AppContent() {
   const location = useLocation();
   const [reportOpen, setReportOpen] = useState(false);
@@ -230,16 +263,10 @@ function AppContent() {
   return (
     <AuthProvider>
       <UpdateProvider>
-        <div className="flex flex-col h-full">
-          <UpdateBanner />
-          <div className="flex-1 min-h-0">
-            <AppRoutes />
-          </div>
-        </div>
-        <ReportProblemModal
-          open={reportOpen}
-          prefill={reportPrefill}
-          onClose={() => setReportOpen(false)}
+        <UpdateAwareContent
+          reportOpen={reportOpen}
+          reportPrefill={reportPrefill}
+          onCloseReport={() => setReportOpen(false)}
         />
       </UpdateProvider>
     </AuthProvider>

@@ -7,7 +7,7 @@
 
 ## Last Updated
 - **Date**: 2027-01-01
-- **Active Branch**: `main` (Phase 19 merged via PRs #3/#4/#5 and live-verified, including disposable-account deletion/RLS checks; owner follow-ups listed below; legal update popup feature merged)
+- **Active Branch**: `main` (Phase 19 merged via PRs #3/#4/#5 and live-verified, including disposable-account deletion/RLS checks; owner follow-ups listed below; legal update popup merged; forced Android update gate + latest-only APK release in `v0.2.7`)
 - **Default Branch**: `main` remains the released tree; `develop` is the integration branch.
 - **Releases**: `debug-latest` → `CLIPVERSE-debug-v<package-version>.apk`; signed releases → `CLIPVERSE-release-v<package-version>.apk`; demo assets remain `clipverse-setup-assistant.mp4`, `setup-assistant-demo.gif`, and `frame-14s.png`.
 
@@ -24,7 +24,8 @@
   - Live disposable-account privacy checks (2026-12-31): consent ledger RLS verified append-only (client UPDATE/DELETE affected 0 rows; cross-user insert denied; public `legal_documents` returns both v1.0 current; methods `onboarding_gate` and `signup_checkbox` recorded with DB UTC timestamps); account deletion verified through the deployed `account-privacy` function (invalid action 400, missing/lower-case confirm 400 with account intact, confirmed delete removed 2 uploaded storage objects, auth user removed, post-delete export 401, unauthenticated invocation 401). Deployed bundle `index-CwottvTl.js` (2026-12-31 18:17:30 GMT) contains signup validation, concern-prefill and typed-delete markers.
   - Remaining owner-dependent items: confirmed operator entity/address/grievance officer values in Vercel env (`VITE_LEGAL_*`), lawyer review incl. DPDP children's-data age gate (current 13+), optional Google branding verification/custom domain, SMTP/email-confirmation setup for public email signup, Manual Linking test, APK review. Interactive browser clicks for signup checkbox validation, privacy concern prefill and version-bump re-acceptance are implemented/deployed and covered by unit tests + live bundle markers, not clicked through this pass.
   - **Legal update popup** (2027-01-01): `LEGAL_DOCUMENTS` metadata now carries `changeSummary` bullets; `pendingLegalUpdates()` in `consent.ts` derives changed document(s) and previous accepted version; `LegalAcceptanceGate.tsx` renders a formal **Legal update** popup for returning users listing only changed docs, `Version old → new`, effective date, **What changed** bullets, **Read updated …** and **Open public page** links, and **Accept update & continue** (new documents show a **New** badge). Documentation updated (README, `docs/LEGAL_COMPLIANCE.md`, CHANGELOG, roadmap/work log). Local checks: web type-check PASS, **102** web tests PASS (12 legal tests), production web build PASS. No production version bump was published, so existing v1.0 consents are unaffected; popup activates on the next version bump.
-  - Verified locally: `pnpm type-check` passed (4/4 packages); `pnpm test` passed (web **102** tests / 8 files, worker 7 tests); `pnpm --filter @clipverse/web build` passed.
+  - **Forced Android update gate & latest-only APK release** (2027-01-01, root version `0.2.7`): `ForcedUpdateModal.tsx` blocks the app shell on Android whenever the installed build is older than the latest release — non-dismissible **Update required to continue** screen with installed → latest version, **Download latest** (direct latest APK via `@capacitor/browser` on native), **Check again**, **Exit app**, and hardware back exits the app. `isForceUpdateRequired()`/`parseCachedRelease()` in `lib/updates/core.ts` enforce Android-only blocking, cached release metadata (`cv_update_cached_release`) keeps the lock across offline relaunches, and Android update checks run immediately at launch, every 10 minutes, on foreground/app resume regardless of the optional auto-check toggle. `startApkDownload()` shared by the modal, banner and Settings panel opens the selected highest-semver release asset. The Android workflow now prunes older APK assets from `debug-latest` after publishing so only the latest APK remains downloadable. Local checks: web type-check PASS, **106** web tests PASS (24 update-core tests incl. 4 new forced-update/cache tests), production web build PASS (local bundle contains `Update required to continue`, `Download latest`, `cv_update_cached_release`, `Exit app`, `Check again`). APK `v0.2.7` workflow/publish verification runs after merge.
+  - Verified locally: `pnpm type-check` passed (4/4 packages); `pnpm test` passed (web **106** tests / 8 files, worker 7 tests); `pnpm --filter @clipverse/web build` passed.
 
 ## Previous Completed Milestones
 - **Phase 18** — Visual refresh, assistant navigation, unified branding & guest account binding (**awaiting push/merge**; local type-check, 90 tests, web build passed on `feature/dashboard-visual-refresh`).
@@ -42,11 +43,11 @@
 
 ## Tests Performed and Results
 - `pnpm --filter @clipverse/web type-check` → **PASSED**.
-- `pnpm --filter @clipverse/web test` → **PASSED** (8 files, **102 tests**, incl. 12 legal tests; added `pendingLegalUpdates` coverage for single-doc, both-doc, first-time and newly-added-document cases).
+- `pnpm --filter @clipverse/web test` → **PASSED** (8 files, **106 tests**, incl. 12 legal tests and 24 update-core tests; added forced-update platform/version and cached-release parsing coverage).
 - `pnpm --filter @clipverse/worker test` → **PASSED** (7 tests).
 - `pnpm type-check` (all packages) → **PASSED** (4/4).
-- `pnpm test` (monorepo) → **PASSED** (web 102 + worker 7).
-- `pnpm --filter @clipverse/web build` → **PASSED** (Vite production build; latest local bundle includes the legal update popup `changeSummary` / `Open public page` / `Accept update & continue` strings).
+- `pnpm test` (monorepo) → **PASSED** (web 106 + worker 7).
+- `pnpm --filter @clipverse/web build` → **PASSED** (Vite production build; latest local bundle includes the legal update popup strings plus `Update required to continue`, `Download latest`, `cv_update_cached_release`, `Exit app` and `Check again`).
 - `pnpm lint` → no configured lint task (repo has no ESLint config); documented, not a failure.
 - **Live Supabase** → migration `0011` applied (workflow `52774055619`); all Edge Functions deployed (workflow `52774015242`); `account-privacy` unauthenticated probe returns `401 UNAUTHORIZED_NO_AUTH_HEADER`.
 - **Live Vercel** → `https://project-clipverse.vercel.app/privacy` and `/terms` return **200**, production asset `index-CBmIlEsv.js` (2026-12-31 17:02 UTC) contains legal system code; Privacy Policy page rendered and confirmed by owner screenshot.
@@ -67,8 +68,10 @@
 7. **ESLint not configured** — `pnpm lint` runs zero tasks.
 8. **Worker not hosted yet** — clipping jobs remain pending until a worker host is available; Phase 16 workspace data-plane worker/publishing remains pending.
 9. External clipping providers (`OpenShorts`, `ClipSDK`, `Cutawan`, `SupoClip`) remain `manual_only` / `unverified`.
+10. **Forced update rollout boundary** — existing installed APKs `v0.2.6` and older do not contain the blocking gate; they only have the previous dismissible banner/Settings update panel and must install `v0.2.7` once. From `v0.2.7` onward, outdated Android builds are locked until updated. Device-level verification of `v0.2.7` and a forced lock test against a newer release remain to be run after the post-merge Android workflow publishes `CLIPVERSE-debug-v0.2.7.apk`.
 
 ## Exact Next Steps
 1. Owner to provide confirmed operator details for Vercel env (`VITE_PUBLIC_APP_URL`, `VITE_LEGAL_ENTITY_NAME`, `VITE_LEGAL_ENTITY_ADDRESS`, `VITE_LEGAL_CONTACT_EMAIL`, `VITE_LEGAL_GRIEVANCE_OFFICER`, `VITE_LEGAL_GRIEVANCE_EMAIL`, `VITE_LEGAL_JURISDICTION`) and redeploy; optionally submit Google OAuth branding verification or set a custom domain.
 2. Have a qualified lawyer review the final Privacy Policy/Terms, entity/address/officer disclosures and DPDP children's-data approach (current age gate 13+) before commercial launch.
 3. Optional browser smoke if desired: disposable email signup checkbox + concern prefill; version-bump re-acceptance on staging. Enable Manual Linking + finish guest→Google/GitHub test; set up SMTP; configure signed release APK secrets; merge/push Phase 18 branch work if still unmerged; host the worker.
+4. Install `CLIPVERSE-debug-v0.2.7.apk` from `debug-latest` on Android and verify the forced-update lock on device once a newer version (`v0.2.8`) is published: the old build should show the non-dismissible **Update required** screen, back should exit, and **Download latest** should fetch only the newest APK asset.

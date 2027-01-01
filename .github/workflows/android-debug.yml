@@ -233,3 +233,31 @@ jobs:
           files: apps/web/${{ steps.app_version.outputs.apk_name }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Remove older APK assets from debug-latest
+        # Keep exactly one APK on debug-latest so users can never fetch an
+        # older build when tapping Download update. The app also picks the
+        # highest semver, but pruning the release makes that unambiguous.
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          CURRENT="CLIPVERSE-debug-v${{ steps.app_version.outputs.version }}.apk"
+          ASSETS=$(mktemp)
+          gh release view debug-latest --repo "${{ github.repository }}" --json assets --jq '.assets[].name' > "$ASSETS"
+          while IFS= read -r asset; do
+            [ -n "$asset" ] || continue
+            if [ "$asset" = "$CURRENT" ]; then
+              continue
+            fi
+            case "$asset" in
+              CLIPVERSE-debug-*.apk|clipverse-debug.apk)
+                echo "Deleting older release asset: $asset"
+                gh release delete-asset debug-latest "$asset" --repo "${{ github.repository }}" --yes
+                ;;
+            esac
+          done < "$ASSETS"
+          rm -f "$ASSETS"
+          echo "Remaining debug-latest assets:"
+          gh release view debug-latest --repo "${{ github.repository }}" --json assets --jq '.assets[].name'

@@ -252,6 +252,51 @@ export function isUpdateAvailable(local: LocalBuild, release: ReleaseInfo | null
   return false;
 }
 
+/**
+ * Parse release metadata persisted in localStorage so an outdated Android
+ * build keeps showing the blocking update screen even before the next network
+ * check completes (or while offline).
+ */
+export function parseCachedRelease(raw: string | null): ReleaseInfo | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<ReleaseInfo> | null;
+    if (!value || typeof value !== 'object') return null;
+    if (typeof value.tag !== 'string' || typeof value.title !== 'string') return null;
+    if (typeof value.version !== 'string' || value.version.length === 0) return null;
+    if (typeof value.downloadUrl !== 'string' || value.downloadUrl.length === 0) return null;
+    return {
+      tag: value.tag,
+      title: value.title,
+      notes: typeof value.notes === 'string' ? value.notes : '',
+      releaseUrl: typeof value.releaseUrl === 'string' ? value.releaseUrl : '',
+      downloadUrl: value.downloadUrl,
+      downloadName: typeof value.downloadName === 'string' ? value.downloadName : '',
+      publishedAt: typeof value.publishedAt === 'string' ? value.publishedAt : null,
+      updatedAt: typeof value.updatedAt === 'string' ? value.updatedAt : null,
+      commit: typeof value.commit === 'string' ? value.commit : null,
+      version: value.version,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Android installs cannot be silently refreshed like a website. Any installed
+ * Android build that is behind the latest published APK must be blocked from
+ * continuing until the user installs the update. Web keeps the dismissible
+ * banner so a cached tab is not locked out.
+ */
+export function isForceUpdateRequired(
+  platform: string,
+  local: LocalBuild,
+  release: ReleaseInfo | null
+): boolean {
+  if (platform !== 'android') return false;
+  return isUpdateAvailable(local, release);
+}
+
 export function formatRelativeTime(value: number | string | null | undefined, now = Date.now()): string {
   if (value === null || value === undefined || value === '') return 'never';
   const time = typeof value === 'number' ? value : Date.parse(value);

@@ -1,5 +1,6 @@
 import {
   isUpdateAvailable,
+  parseCachedRelease,
   parseRelease,
   type GitHubRelease,
   type LocalBuild,
@@ -15,6 +16,7 @@ export const AUTO_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const AUTO_KEY = 'cv_update_auto';
 const LAST_CHECK_KEY = 'cv_update_last_check';
 const DISMISSED_KEY = 'cv_update_dismissed';
+const CACHED_RELEASE_KEY = 'cv_update_cached_release';
 
 export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.0.0';
 export const BUILD_COMMIT = typeof __BUILD_COMMIT__ !== 'undefined' ? __BUILD_COMMIT__ : 'dev';
@@ -76,6 +78,26 @@ export function writeDismissed(key: string): void {
     localStorage.setItem(DISMISSED_KEY, key);
   } catch {
     /* ignore */
+  }
+}
+
+export function readCachedRelease(): ReleaseInfo | null {
+  try {
+    return parseCachedRelease(localStorage.getItem(CACHED_RELEASE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedRelease(release: ReleaseInfo | null): void {
+  try {
+    if (!release) {
+      localStorage.removeItem(CACHED_RELEASE_KEY);
+      return;
+    }
+    localStorage.setItem(CACHED_RELEASE_KEY, JSON.stringify(release));
+  } catch {
+    /* storage disabled — the next online check still enforces the update */
   }
 }
 
