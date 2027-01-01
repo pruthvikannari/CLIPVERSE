@@ -89,6 +89,32 @@ export function defaultGateMethod(rows: LegalConsentRecord[]): LegalAcceptanceMe
   return rows.length > 0 ? 'reacceptance_gate' : 'onboarding_gate';
 }
 
+export interface PendingLegalUpdate {
+  type: LegalDocType;
+  currentVersion: string;
+  /** Latest previously accepted version for this document, if any. */
+  previousVersion: string | null;
+  /** True when the user has never accepted this document before. */
+  isNew: boolean;
+}
+
+/**
+ * Documents that still need acceptance for the current versions. For each one,
+ * include the previously accepted version so the update popup can show
+ * "Version old → new" and list what changed. Empty when nothing is pending.
+ */
+export function pendingLegalUpdates(rows: LegalConsentRecord[]): PendingLegalUpdate[] {
+  return missingLegalDocs(rows).map(type => {
+    const previous = latestAcceptedFor(rows, type);
+    return {
+      type,
+      currentVersion: LEGAL_DOCUMENTS[type].version,
+      previousVersion: previous?.doc_version ?? null,
+      isNew: !previous,
+    };
+  });
+}
+
 export function latestAcceptedFor(
   rows: LegalConsentRecord[],
   type: LegalDocType

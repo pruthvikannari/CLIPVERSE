@@ -25,6 +25,7 @@ the database:
 | **Consent ledger** | Same migration creates `public.user_legal_consents` with owner-only append/read RLS, unique `(user_id, doc_type, doc_version)` and database-generated UTC `accepted_at`. |
 | **Consent client service** | `apps/web/src/lib/legal/consent.ts` fetches consent history, checks current acceptance, records acceptances and stores a short-lived pre-auth signup marker. |
 | **Auth integration** | `AuthContext.tsx` loads legal status for every signed-in account and exposes `acceptLegal`/`refreshLegalConsents`; `App.tsx` blocks the app shell with `LegalAcceptanceGate` until both current documents are accepted. |
+| **Change notification popup** | When a returning user is missing a newer version, `LegalAcceptanceGate` presents a formal **Legal update** popup for only the changed document(s): previous → current version, effective date, user-facing **What changed** bullets from `changeSummary`, **Read updated …** reader button and **Open public page** link to `/privacy` or `/terms`, plus the mandatory acceptance checkbox. Newly added documents get a **New** badge. |
 | **Signup checkbox** | `LoginPage.tsx` shows an unchecked mandatory checkbox on email sign-up with clickable `/terms` and `/privacy` links and a validation message. |
 | **Settings center** | `LegalPrivacyPanel.tsx` in **Settings → Legal & Privacy** provides policy reader, About CLIPVERSE, acceptance history, privacy preferences, data export, account deletion, privacy support contact and privacy concern reporting. |
 | **Self-service data rights** | `supabase/functions/account-privacy/index.ts` (JWT required) implements `export` and `delete` actions with service-role storage cleanup, cascade handling and audit logging. |
@@ -71,11 +72,21 @@ invented. Public Vite env vars override built-in honest fallbacks:
 | `VITE_LEGAL_GRIEVANCE_OFFICER` | Grievance officer name/role | `Grievance Officer, CLIPVERSE` |
 | `VITE_LEGAL_GRIEVANCE_EMAIL` | Grievance email | `VITE_LEGAL_CONTACT_EMAIL` / support email |
 
-If you change a document materially: bump `version`/`effectiveDate` in
-`config.ts`, update the document text, add a migration that marks the new
-version current in `legal_documents`, update tests/docs, and redeploy. Every
-signed-in account is then automatically blocked by `LegalAcceptanceGate` and
-must re-accept (`method = reacceptance_gate`) before entering the app.
+If you change a document materially:
+1. bump `version` and `effectiveDate` in `config.ts`,
+2. update the document text in `documents.ts`,
+3. replace `changeSummary` in `config.ts` with short user-facing bullets describing what changed (these appear in the update popup),
+4. add a migration that marks the new version current in `legal_documents`,
+5. update tests/docs and redeploy.
+
+Every signed-in account is then automatically blocked by
+`LegalAcceptanceGate`, which shows the **Legal update** popup naming only the
+changed document(s), their `Version old → new` transition, the effective date,
+the **What changed** bullets, and links to read the updated document in-app or
+open its public `/privacy` / `/terms` page. The user must tick the acceptance
+checkbox and choose **Accept update & continue**, which records the new
+version with `method = reacceptance_gate` while preserving the old consent
+rows in history.
 
 ---
 
@@ -86,7 +97,7 @@ must re-accept (`method = reacceptance_gate`) before entering the app.
 | **Email sign-up** | Unchecked mandatory checkbox above "Create account". If unchecked, submit is blocked with a validation message. On valid submit a short-lived (15 min) localStorage marker bound to the current versions is written; once the new account has a session (immediately or after email confirmation) `AuthContext` records both documents for that user and clears the marker. Any failure clears the marker. | `signup_checkbox` |
 | **Google / GitHub OAuth** | After the provider return establishes a session, `AppRoutes` waits for `fetchLegalConsents`. Without both current versions the app shell is not rendered; `LegalAcceptanceGate` requires the checkbox and records both documents. | `onboarding_gate` (or `reacceptance_gate` if prior rows exist) |
 | **Guest session** | Same blocking gate as OAuth. Guest accounts cannot reach any workspace screen until they accept. | `onboarding_gate` |
-| **Existing user after version update** | `missingLegalDocs` is non-empty, so the blocking gate appears with only the outdated document highlighted; accepting inserts the new version row (append-only) while preserving the old history. | `reacceptance_gate` |
+| **Existing user after version update** | `missingLegalDocs` is non-empty, so `LegalAcceptanceGate` shows the formal **Legal update** popup listing only the changed document(s), previous → current version, effective date, **What changed** bullets (`changeSummary`), **Read updated …** and **Open public page** links, and the mandatory checkbox. Accepting inserts the new version row (append-only) while preserving the old history. | `reacceptance_gate` |
 | **Consent storage unavailable / network error** | The app shows an explicit error screen with **Retry** and **Sign out**; it never falls through to the app shell. | — |
 
 `user_legal_consents` is append-only for authenticated users: RLS provides
@@ -274,3 +285,4 @@ Local verification run on 2026-12-30 on branch `feature/legal-compliance`:
 | Live consent ledger / RLS (disposable guest) | Production Supabase anon client + SDK (2026-12-31) | **PASS (live)** — anonymous sign-in succeeded; public `legal_documents` returned `privacy_policy@1.0` + `terms_conditions@1.0` current; inserting/upserting both consents with methods `onboarding_gate` and `signup_checkbox` succeeded with DB-generated UTC timestamps (`2026-12-31T18:18:00Z`, `2026-12-31T18:20:34Z`); client UPDATE and DELETE on own consent rows affected **0 rows** (append-only RLS); cross-user insert (`user_id` = another UUID) was denied; rows remained unchanged |
 | Live disposable-account deletion | `account-privacy` Edge Function on production (2026-12-31) | **PASS (live, API level)** — disposable anonymous account uploaded `clips/verification.png` + `thumbs/verification.png`; export before delete included 2 consents and no secret-like values; invalid action → `400`; `delete` missing `confirm` or lower-case `delete` → `400` and account stayed active; confirmed `delete` → `success: true`, `media_objects_removed: 2`, retained notice present; `auth.getUser()` then failed (auth user gone); export after delete → `401`; unauthenticated POST/GET to the function → `401`. Audit-row inserts are best-effort service-role writes and were not queried directly from a client. |
 | Live bundle markers for remaining UI flows | Production bundle `index-CwottvTl.js` (2026-12-31) | **VERIFIED (deployed)** — bundle contains the signup validation message, `signup-legal-accept` checkbox id, `cv_pending_legal_acceptance` marker, `legal-gate-accept` checkbox id, privacy-concern prefill values (`Privacy / Data Concern`, `Privacy / Data Rights Request`), typed `DELETE` confirmation and `clipverse-data-export-` helper; `signup_checkbox` acceptance was also inserted and exported live through the production API. Interactive browser clicks for signup checkbox validation, concern prefill and version-bump re-acceptance were not run this pass; version-bump logic is covered by unit tests and no production version bump was performed to avoid forcing existing users to re-accept. |
+| Legal update popup (local follow-up) | `pnpm --filter @clipverse/web type-check` / `test` / `build` (2027-01-01) | **PASS** — type-check passed; web tests **102** passed across 8 files (new `pendingLegalUpdates` tests cover first-time, single-document update, both-documents update and newly added document cases); production build passed. The update popup logic is unit-tested and included in the build; it activates when `LEGAL_DOCUMENTS[type].version` is bumped and a returning account has only an older accepted version (no live version bump was published, so the existing v1.0 consents are unaffected). |

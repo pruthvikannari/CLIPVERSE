@@ -18,6 +18,7 @@ import {
   isLegalAccepted,
   latestAcceptedFor,
   missingLegalDocs,
+  pendingLegalUpdates,
   readPendingLegalAcceptance,
   setPendingLegalAcceptance,
   type LegalConsentRecord,
@@ -76,6 +77,12 @@ describe('legal document configuration', () => {
       expect(meta.version).toMatch(/^\d+\.\d+$/);
       expect(Number.isNaN(Date.parse(`${meta.effectiveDate}T00:00:00Z`))).toBe(false);
       expect(meta.summary.length).toBeGreaterThan(40);
+      expect(meta.changeSummary.length).toBeGreaterThan(0);
+      expect(meta.changeSummary.every(line => line.trim().length > 0)).toBe(true);
+      // When bumping a version, replace the initial changelog with what changed.
+      if (meta.version !== '1.0') {
+        expect(meta.changeSummary.some(line => /^Initial /i.test(line))).toBe(false);
+      }
     }
   });
 
@@ -196,6 +203,60 @@ describe('legal consent status helpers', () => {
     expect(missingLegalDocs(oldRows)).toEqual(['privacy_policy']);
     expect(defaultGateMethod(oldRows)).toBe('reacceptance_gate');
     expect(defaultGateMethod([])).toBe('onboarding_gate');
+  });
+
+  it('lists pending legal updates with previous versions for the update popup', () => {
+    expect(pendingLegalUpdates([])).toEqual(
+      LEGAL_DOC_TYPES.map(type => ({
+        type,
+        currentVersion: LEGAL_DOCUMENTS[type].version,
+        previousVersion: null,
+        isNew: true,
+      }))
+    );
+    expect(pendingLegalUpdates(fullAcceptance())).toEqual([]);
+
+    const privacyOnlyChanged = [
+      accepted('privacy_policy', '0.9'),
+      accepted('terms_conditions', LEGAL_DOCUMENTS.terms_conditions.version),
+    ];
+    expect(pendingLegalUpdates(privacyOnlyChanged)).toEqual([
+      {
+        type: 'privacy_policy',
+        currentVersion: LEGAL_DOCUMENTS.privacy_policy.version,
+        previousVersion: '0.9',
+        isNew: false,
+      },
+    ]);
+
+    const bothChanged = [
+      accepted('privacy_policy', '0.9'),
+      accepted('terms_conditions', '0.8'),
+    ];
+    expect(pendingLegalUpdates(bothChanged)).toEqual([
+      {
+        type: 'privacy_policy',
+        currentVersion: LEGAL_DOCUMENTS.privacy_policy.version,
+        previousVersion: '0.9',
+        isNew: false,
+      },
+      {
+        type: 'terms_conditions',
+        currentVersion: LEGAL_DOCUMENTS.terms_conditions.version,
+        previousVersion: '0.8',
+        isNew: false,
+      },
+    ]);
+
+    const oneNewDoc = [accepted('privacy_policy', LEGAL_DOCUMENTS.privacy_policy.version)];
+    expect(pendingLegalUpdates(oneNewDoc)).toEqual([
+      {
+        type: 'terms_conditions',
+        currentVersion: LEGAL_DOCUMENTS.terms_conditions.version,
+        previousVersion: null,
+        isNew: true,
+      },
+    ]);
   });
 
   it('ignores non-accepted rows and finds the newest acceptance', () => {

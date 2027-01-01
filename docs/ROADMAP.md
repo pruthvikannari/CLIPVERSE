@@ -35,7 +35,7 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 | Phase 16 | Workspace data plane (run queries against each user's own project) + multi-device sync: QR transfer and encrypted backup import/export | **Partially implemented** — data-plane switch done, worker/QR/backup pending |
 | Phase 17 | Design-system consistency + skeleton loading states | Implemented — shared primitives, all data screens converted |
 | Phase 18 | Dashboard visual refresh, assistant navigation, unified branding, hidden workspace identifiers & guest account binding | Implemented — local type-check, 90 tests, web build pass; live Supabase linking and APK test pending |
-| Phase 19 | Legal compliance system: Privacy Policy & Terms, versioned consent ledger, mandatory acceptance gates, Settings → Legal & Privacy center, data export & self-service account deletion | Implemented — migration `0011` + `account-privacy` function + 11 legal tests (101 web tests total); deploy/OAuth publishing verification pending |
+| Phase 19 | Legal compliance system: Privacy Policy & Terms, versioned consent ledger, mandatory acceptance gates, legal update popup with change summaries/links, Settings → Legal & Privacy center, data export & self-service account deletion | Deployed & live-verified; update popup implemented — migration `0011` + `account-privacy` function + 12 legal tests (102 web tests total) |
 
 ---
 
@@ -190,11 +190,12 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 - [x] Configurable operator placeholders via `VITE_LEGAL_*` env vars (no invented entity/address/officer)
 - [x] Public unauthenticated `/privacy` and `/terms` pages + in-app legal reader modal matching the design system
 - [x] Mandatory unchecked signup checkbox with clickable links and validation; blocking OAuth/guest/re-acceptance gate (`LegalAcceptanceGate`)
+- [x] Legal update popup (2027-01-01): returning users with outdated accepted versions see only the changed document(s), version transition (`Version old → new`), effective date, user-facing **What changed** bullets (`changeSummary`), **Read updated …** and **Open public page** links, and **Accept update & continue**; newly added documents show a **New** badge (`pendingLegalUpdates()` tested)
 - [x] `supabase/migrations/0011_legal_compliance.sql`: `legal_documents` + append-only `user_legal_consents` (RLS, unique per user/doc/version, UTC timestamp)
 - [x] **Settings → Legal & Privacy** center: status, documents, About CLIPVERSE, acceptance history, privacy preferences (push notifications + update checks), Request My Data, Delete My Account (typed confirmation + disclosure), Contact Privacy Support, Report a Privacy Concern
 - [x] `account-privacy` Edge Function (JWT-protected): JSON export excluding secrets; self-service deletion with last-admin guard, storage cleanup, report erasure, auth cascade, audit log and honest failures
 - [x] `docs/LEGAL_COMPLIANCE.md` (architecture, consent matrix, security audit, known gaps, deployment runbook) + README/CHANGELOG/env docs
-- [x] Local verification: `pnpm type-check` PASS, `pnpm test` PASS (web 101 tests + worker 7 tests), `pnpm --filter @clipverse/web build` PASS
+- [x] Local verification: `pnpm type-check` PASS, `pnpm test` PASS (web 102 tests + worker 7 tests), `pnpm --filter @clipverse/web build` PASS
 - [x] Apply migration `0011` to the central Supabase project and deploy `account-privacy` Edge Function (verified live 2026-12-30: migration applied via workflow run `52774055619`; functions deployed via `52774015242`; `account-privacy` returns `401` without JWT)
 - [x] Reconnect Vercel project from old `project-clipverse` repo to `pruthvikannari/CLIPVERSE` (2026-12-31)
 - [x] Live legal pages on Vercel: `/privacy` + `/terms` HTTP 200, production bundles `index-CBmIlEsv.js` (2026-12-31 17:02 GMT) and `index-CwottvTl.js` (18:17 GMT) carry legal markers, Privacy Policy rendered (verified by owner)
@@ -202,4 +203,4 @@ This roadmap tracks the milestones, technical deliverables, and honest verificat
 - [x] Live **Request My Data** export downloaded and validated (`clipverse-data-export-2026-12-31.json`, 2026-12-31T18:05:55.882Z; consents included, secrets excluded)
 - [x] Live disposable-account privacy checks (2026-12-31): consent ledger RLS append-only (client UPDATE/DELETE 0 rows, cross-user insert denied, `signup_checkbox` + `onboarding_gate` methods recorded with DB UTC timestamps); account deletion via deployed `account-privacy` (missing/wrong confirm 400, confirmed delete removed 2 storage objects, auth user gone, export after delete 401, unauthenticated 401); deployed bundle markers for signup validation/privacy concern prefill/typed delete
 - [ ] Owner inputs + legal review: confirm operator entity/address/grievance officer `VITE_LEGAL_*` values, DPDP children's age/minor consent approach (current age gate 13+ vs DPDP child <18), processor regions and jurisdiction-specific review before commercial launch; optional Google branding verification (logo/name display; chooser still displays Supabase callback host on Free plan)
-- [ ] Optional browser-level UI smoke: email signup unchecked-checkbox validation, privacy concern prefill modal, version-bump re-acceptance (implemented/unit-tested and deployed; not clicked through live in the last pass)
+- [ ] Optional browser-level UI smoke: email signup unchecked-checkbox validation, privacy concern prefill modal, version-bump re-acceptance popup with change summary/links (implemented/unit-tested; popup activates on the next policy version bump and has not been exercised by publishing a production version bump)
